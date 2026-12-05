@@ -20,6 +20,7 @@ import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as Option from "effect/Option";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
@@ -40,7 +41,7 @@ const database = SqlitePersistence.layerMemory;
 const stores = Layer.mergeAll(
   database,
   EventStore.layer.pipe(Layer.provideMerge(database)),
-  ProjectionStore.layer.pipe(Layer.provideMerge(database)),
+  ProjectionStore.layer.pipe(Layer.provide(NodeCrypto.layerDigest), Layer.provideMerge(database)),
   ProjectStore.layer.pipe(Layer.provideMerge(database)),
 );
 const dependencies = (afterDays: number) =>

@@ -7,6 +7,7 @@ import * as Layer from "effect/Layer";
 import * as Scope from "effect/Scope";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpClient from "effect/http/HttpClient";
+import { msg } from "gt-i18n";
 
 import type { ConnectionCatalogEntry, ConnectionRoute } from "./catalog.ts";
 import type {
@@ -16,6 +17,7 @@ import type {
 } from "./model.ts";
 import { ConnectionTransientError } from "./model.ts";
 import { isHostCredentialRefusal } from "./errors.ts";
+import { translatableDetail } from "../errors/translatable.ts";
 import * as ConnectionResolver from "./resolver.ts";
 import {
   connectionRouteId,
@@ -37,6 +39,7 @@ export type ConnectionDriverProgress =
   | {
       readonly stage: Exclude<ConnectionAttemptStage, "preparing">;
       readonly prepared: PreparedConnection;
+      readonly session?: RpcSession.RpcSession;
     };
 
 export interface RouteConnection {
@@ -55,6 +58,17 @@ export type RouteCheck = "answered" | "silent" | "unchecked";
  * "refused" means its host refused this device's credential.
  */
 export type RoutePreflight = "ready" | "refused" | "unprepared" | "silent" | "unchecked";
+
+export type RouteOrder = "responsive" | "saved";
+
+/**
+ * "saved" waits for each route's check in saved order instead of giving direct
+ * routes a shared head start, trading slower fallback for saved priority.
+ */
+export const ConnectionRouteOrder = Context.Reference<RouteOrder>(
+  "@t3tools/client-runtime/connection/driver/ConnectionRouteOrder",
+  { defaultValue: () => "responsive" },
+);
 
 const ROUTE_CHECK_TIMEOUT_MS = 2_500;
 // Preferred routes share one head start, so a later route does not wait the
@@ -84,13 +98,9 @@ export const connectOverRoutes = Effect.fn("ConnectionDriver.connectOverRoutes")
   connectRoute: (
     route: ConnectionRoute,
   ) => Effect.Effect<RouteConnection, ConnectionAttemptError, R | Scope.Scope>,
+  routeOrder: RouteOrder = "responsive",
 ) {
   const routes = usableRoutes(entry);
-  const checks =
-    routes.length === 1
-      ? []
-      : yield* Effect.forEach(routes, (route) => Effect.forkChild(checkRoute(route)));
-  const headStart = yield* Effect.forkChild(Effect.sleep(ROUTE_CHECK_HEAD_START_MS));
   const attemptScope = yield* Scope.Scope;
   let transient: ConnectionAttemptError | undefined;
   let silentTransient: ConnectionAttemptError | undefined;
@@ -118,17 +128,25 @@ export const connectOverRoutes = Effect.fn("ConnectionDriver.connectOverRoutes")
     }
     return result;
   });
+  if (routes.length === 1) {
+    const result = yield* attempt(routes[0]!, "unchecked");
+    if (result._tag === "Failure") return yield* result.failure;
+    return { ...result.success, refusedRouteIds };
+  }
+  const checks = yield* Effect.forEach(routes, (route) => Effect.forkChild(checkRoute(route)));
+  const headStart =
+    routeOrder === "responsive"
+      ? yield* Effect.forkChild(Effect.sleep(ROUTE_CHECK_HEAD_START_MS))
+      : undefined;
   const silent: Array<{ readonly route: ConnectionRoute; readonly index: number }> = [];
+  const stillSilent: typeof silent = [];
   for (const [index, route] of routes.entries()) {
-    const check =
-      checks.length === 0
-        ? "unchecked"
-        : yield* Effect.raceFirst(
-            Fiber.join(checks[index]!),
-            Fiber.join(headStart).pipe(Effect.as<RouteCheck>("silent")),
-          );
+    const checked = Fiber.join(checks[index]!);
+    const check = yield* headStart === undefined
+      ? checked
+      : Effect.raceFirst(checked, Fiber.join(headStart).pipe(Effect.as<RouteCheck>("silent")));
     if (check === "silent") {
-      silent.push({ route, index });
+      (headStart === undefined ? stillSilent : silent).push({ route, index });
       continue;
     }
     const result = yield* attempt(route, check);
@@ -138,23 +156,30 @@ export const connectOverRoutes = Effect.fn("ConnectionDriver.connectOverRoutes")
   }
   // A slow route that answered after the head start goes before one that is
   // still dead, which can hold an attempt open far longer than its probe.
-  const late = yield* Effect.forEach(silent, ({ index }) => Fiber.join(checks[index]!), {
-    concurrency: "unbounded",
-  });
-  const retry = [
-    ...silent.flatMap((entry, position) =>
-      late[position] === "silent" ? [] : [{ ...entry, check: late[position]! }],
-    ),
-    ...silent.flatMap((entry, position) =>
-      late[position] === "silent" ? [{ ...entry, check: "silent" as const }] : [],
-    ),
-  ];
-  for (const { route, check } of retry) {
+  while (silent.length > 0) {
+    const { candidate, position, check } = yield* Effect.raceAllFirst(
+      silent.map((candidate, position) =>
+        Fiber.join(checks[candidate.index]!).pipe(
+          Effect.map((check) => ({ candidate, position, check })),
+        ),
+      ),
+    );
+    silent.splice(position, 1);
+    if (check === "silent") {
+      stillSilent.push(candidate);
+      continue;
+    }
+    const result = yield* attempt(candidate.route, check);
+    if (result._tag === "Success") return { ...result.success, refusedRouteIds };
+    if (result.failure.reason === "unsupported") return yield* result.failure;
+  }
+  stillSilent.sort((left, right) => left.index - right.index);
+  for (const { route } of stillSilent) {
     // A route still silent after its whole check can hold the attempt open far
     // longer than the check did. Once another route failed in a way that
     // retries, the retry reaches it sooner than waiting here would.
-    if (transient !== undefined && check === "silent") break;
-    const result = yield* attempt(route, check);
+    if (transient !== undefined) break;
+    const result = yield* attempt(route, "silent");
     if (result._tag === "Success") return { ...result.success, refusedRouteIds };
     if (result.failure.reason === "unsupported") return yield* result.failure;
   }
@@ -168,7 +193,9 @@ export const connectOverRoutes = Effect.fn("ConnectionDriver.connectOverRoutes")
     blocked ??
     new ConnectionTransientError({
       reason: "endpoint-unavailable",
-      detail: `${entry.target.label} did not answer on any saved route.`,
+      ...translatableDetail(
+        msg`${{ host: entry.target.label }} did not answer on any saved route.`,
+      ),
     })
   );
 });
@@ -197,6 +224,7 @@ export const make = Effect.gen(function* () {
   const resolver = yield* ConnectionResolver.ConnectionResolver;
   const sessions = yield* RpcSession.RpcSessionFactory;
   const remote = yield* RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization;
+  const routeOrder = yield* ConnectionRouteOrder;
   const httpClient = yield* HttpClient.HttpClient;
 
   // The descriptor is public, so it sends no credential to a stranger at a saved LAN address.
@@ -264,10 +292,11 @@ export const make = Effect.gen(function* () {
         const prepared = yield* resolver.prepare(routeEntry(entry, route));
         yield* reportProgress({ stage: "opening", prepared });
         const session = yield* sessions.connect(prepared);
-        yield* reportProgress({ stage: "synchronizing", prepared });
+        yield* reportProgress({ stage: "synchronizing", prepared, session });
         yield* session.ready;
         return { prepared, session } satisfies RouteConnection;
       }),
+      routeOrder,
     );
   });
 

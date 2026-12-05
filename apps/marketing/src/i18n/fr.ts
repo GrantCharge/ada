@@ -5,8 +5,9 @@ export const fr: Messages = {
   layout: {
     defaultTitle: APP_NAME,
     defaultDescription: `${APP_NAME}. Le poste de pilotage open source pour agents de codage.`,
-    socialImageAlt: `${APP_NAME} : le poste de pilotage open source pour agents de codage, avec Claude Code, Codex, Cursor, OpenCode, Grok et Antigravity.`,
+    socialImageAlt: `${APP_NAME} : le poste de pilotage open source pour agents de codage, avec Claude Code, Codex, Cursor, OpenCode, Grok Build et Antigravity.`,
     homeLabel: `Accueil ${APP_NAME}`,
+    docs: "Docs",
     download: "Télécharger",
     starsLabel: `Mettre une étoile à ${APP_NAME} sur GitHub, {stars} étoiles`,
     githubStars: "{stars} étoiles sur GitHub",
@@ -18,7 +19,7 @@ export const fr: Messages = {
     description: `${APP_NAME}. Le poste de pilotage open source pour agents de codage.`,
     heroTitle: [APP_SLOGAN],
     heroSub:
-      "Orchestrez Claude Code, Codex, Antigravity, OpenCode, Cursor et Grok depuis une seule interface. Utilisez votre propre abonnement. Forkez tout le projet.",
+      "Orchestrez Claude Code, Codex, Antigravity, OpenCode, Grok Build depuis une seule interface. Utilisez votre propre abonnement. Forkez tout le projet.",
     downloadForMac: "Télécharger pour macOS",
     downloadForWindows: "Télécharger pour Windows",
     downloadForLinux: "Télécharger pour Linux",
@@ -27,7 +28,7 @@ export const fr: Messages = {
     sourceLink: "Volez notre code (légalement)",
     screenshotAlt: `${APP_NAME} exécutant des sous-agents Claude, Codex, Muse et Gemini dans un même fil`,
     harnessTitle: "Apportez votre abonnement",
-    harnessBody: `${APP_NAME} ne revend pas de tokens. Branchez Claude Code, Codex, Antigravity, OpenCode, Cursor ou Grok avec les identifiants que vous avez déjà. Nous les orchestrons, vous gardez votre abonnement.`,
+    harnessBody: `${APP_NAME} ne revend pas de tokens. Branchez Claude Code, Codex, Antigravity, OpenCode, Cursor ou Grok Build avec les identifiants que vous avez déjà. Nous les orchestrons, vous gardez votre abonnement.`,
     googleSignIn: "Connexion Google",
     harnessPoints: [
       "Aucune clé revendue. Aucun quota imposé.",

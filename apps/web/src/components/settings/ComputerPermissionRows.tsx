@@ -50,9 +50,9 @@ function hostStatusText(
     case "off":
       return undefined;
     case "starting":
-      return gt("Offering this computer to the environment.");
+      return gt`Offering this computer to the environment.`;
     case "hosting":
-      return gt("This computer is available to this environment while Ada is open.");
+      return gt`This computer is available to this environment while Ada is open.`;
     case "waiting":
     case "denied":
     case "unavailable":
@@ -88,16 +88,14 @@ export function ComputerPermissionRows({
   return (
     <>
       <SettingsRow
-        title={gt("Let this environment use this computer")}
-        description={gt(
-          "Ada runs its agent's steps on this Mac while the app is open, asking before consequential ones.",
-        )}
+        title={gt`Let this environment use this computer`}
+        description={gt`Ada runs its agent's steps on this Mac while the app is open, asking before consequential ones.`}
         status={hostStatusText(status, gt)}
         control={
           <Switch
             checked={offered}
             disabled={environmentId === null}
-            aria-label={gt("Let this environment use this computer")}
+            aria-label={gt`Let this environment use this computer`}
             onCheckedChange={(checked) => {
               if (environmentId === null) return;
               void setDesktopComputerHostOffered(environmentId, checked);
@@ -108,12 +106,12 @@ export function ComputerPermissionRows({
       {permissions === null ? null : (
         <>
           <SettingsRow
-            title={gt("Accessibility", { $context: "macOS privacy permission name" })}
-            description={gt("Lets computer use read the screen and press the controls it finds.")}
+            title={gt({ context: "macOS privacy permission name" })`Accessibility`}
+            description={gt`Lets computer use read the screen and press the controls it finds.`}
             status={
               permissions.accessibility
-                ? gt("Allowed", { $context: "permission status" })
-                : gt("Not allowed", { $context: "permission status" })
+                ? gt({ context: "permission status" })`Allowed`
+                : gt({ context: "permission status" })`Not allowed`
             }
             control={
               <Button size="xs" variant="outline" onClick={() => openPane("accessibility")}>
@@ -122,14 +120,12 @@ export function ComputerPermissionRows({
             }
           />
           <SettingsRow
-            title={gt("Screen Recording", { $context: "macOS privacy permission name" })}
-            description={gt(
-              "Used only when an app hides its window from Accessibility; the picture is read and then dropped.",
-            )}
+            title={gt({ context: "macOS privacy permission name" })`Screen Recording`}
+            description={gt`Used only when an app hides its window from Accessibility; the picture is read and then dropped.`}
             status={
               permissions.screenRecording
-                ? gt("Allowed", { $context: "permission status" })
-                : gt("Not allowed", { $context: "permission status" })
+                ? gt({ context: "permission status" })`Allowed`
+                : gt({ context: "permission status" })`Not allowed`
             }
             control={
               <Button size="xs" variant="outline" onClick={() => openPane("screen-recording")}>
@@ -138,10 +134,8 @@ export function ComputerPermissionRows({
             }
           />
           <SettingsRow
-            title={gt("Automation", { $context: "macOS privacy permission name" })}
-            description={gt(
-              "macOS asks per app the first time Ada controls it, so there is nothing to switch on here yet.",
-            )}
+            title={gt({ context: "macOS privacy permission name" })`Automation`}
+            description={gt`macOS asks per app the first time Ada controls it, so there is nothing to switch on here yet.`}
             control={
               <Button size="xs" variant="outline" onClick={() => openPane("automation")}>
                 <T>Open System Settings</T>

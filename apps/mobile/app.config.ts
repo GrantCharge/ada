@@ -111,6 +111,11 @@ const notificationsPlugin: NonNullable<ExpoConfig["plugins"]>[number] = [
   { mode: APP_VARIANT === "development" ? "development" : "production" },
 ];
 
+const mesloFonts = {
+  regular: "./assets/fonts/MesloLGS-NF-Regular.ttf",
+  bold: "./assets/fonts/MesloLGS-NF-Bold.ttf",
+} as const;
+
 const widgetsPlugin: NonNullable<ExpoConfig["plugins"]>[number] = [
   "expo-widgets",
   {
@@ -207,7 +212,7 @@ const config: ExpoConfig = {
   slug: "t3-code-personal",
   platforms: ["ios", "android"],
   scheme: variant.scheme,
-  version: repoEnv.T3CODE_MOBILE_VERSION ?? "2.4.0",
+  version: repoEnv.T3CODE_MOBILE_VERSION ?? "2.5.0",
   runtimeVersion: {
     // Skip costly fingerprinting on dev launches; preview and production OTAs require matching native projects.
     policy: runtimeVersionPolicy,
@@ -242,8 +247,8 @@ const config: ExpoConfig = {
       },
       UIViewControllerBasedStatusBarAppearance: true,
       NSLocalNetworkUsageDescription: `Allow ${APP_NAME} to connect to your environments on your local network or tailnet.`,
-      NSPhotoLibraryAddUsageDescription: `Allow ${APP_NAME} to save images to your photo library.`,
-      // System picture in picture needs background audio outside the app.
+      NSPhotoLibraryAddUsageDescription: `Allow ${APP_NAME} to save images and videos to your photo library.`,
+      // System picture in picture needs background audio to start and survive outside the app.
       UIBackgroundModes: ["audio"],
       ITSAppUsesNonExemptEncryption: false,
       // Capture builds disable multitasking because iPadOS otherwise ignores orientation requests.
@@ -284,7 +289,13 @@ const config: ExpoConfig = {
       "expo-font",
       {
         ios: {
-          fonts: [dmSansFonts.regular, dmSansFonts.medium, dmSansFonts.bold],
+          fonts: [
+            dmSansFonts.regular,
+            dmSansFonts.medium,
+            dmSansFonts.bold,
+            mesloFonts.regular,
+            mesloFonts.bold,
+          ],
         },
         android: {
           fonts: [
@@ -303,6 +314,14 @@ const config: ExpoConfig = {
               fontDefinitions: [
                 { path: dmSansFonts.bold, weight: 400 },
                 { path: dmSansFonts.bold, weight: 700 },
+              ],
+            },
+            {
+              // One family for both weights, as on iOS, so fontWeight picks the bold file.
+              fontFamily: "MesloLGS-NF-Regular",
+              fontDefinitions: [
+                { path: mesloFonts.regular, weight: 400 },
+                { path: mesloFonts.bold, weight: 700 },
               ],
             },
           ],
@@ -367,12 +386,6 @@ const config: ExpoConfig = {
         dark: {
           image: variant.assets.splashIcon,
           backgroundColor: AGENTS_NAVY,
-        },
-        android: {
-          // Android 12+ masks the central two thirds of the 288dp canvas; adaptive layers avoid clipped corners.
-          image: variant.assets.androidSplashIcon,
-          imageWidth: 288,
-          dark: { image: variant.assets.androidSplashIcon },
         },
       },
     ],

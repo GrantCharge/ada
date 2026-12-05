@@ -19,6 +19,7 @@ import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
 
@@ -70,7 +71,7 @@ const layerTest = ChildAttentionService.layer.pipe(
   Layer.provideMerge(
     Layer.mergeAll(
       layerDatabase,
-      ProjectionStore.layer.pipe(Layer.provide(layerDatabase)),
+      ProjectionStore.layer.pipe(Layer.provide(Layer.merge(layerDatabase, NodeCrypto.layerDigest))),
       EffectOutbox.layer.pipe(Layer.provide(layerDatabase)),
       ThreadTaskStoreLayer.pipe(Layer.provide(layerDatabase)),
       ProviderReplayHarness.layerWithRegistry(

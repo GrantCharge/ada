@@ -67,14 +67,26 @@ export function CliCommandSettingsRow() {
     ? ` Another ${CLI_COMMAND} at ${state.aliasBlockedBy} was left in place.`
     : "";
   const description = state.shadowedBy
-    ? `Another t3 at ${state.shadowedBy} runs first in a new terminal. Remove it to use ${APP_NAME}'s.`
+    ? resolve(
+        msg`Another ${{ cliCommand: CLI_COMMAND }} at ${{ path: state.shadowedBy }} runs first in a new terminal. Remove it to use ${{ appName: APP_NAME }}'s.`,
+      )
     : !installed
       ? `Run ${APP_NAME}'s CLI as \`${CLI_COMMAND}\` from any terminal.`
       : state.onPath
-        ? `Installed at ${state.installedPath}.${blocked} Open a new terminal and run \`${command}\`.`
+        ? resolve(
+            msg`Installed at ${{ path: state.installedPath }}.${{ blocked }} Open a new terminal and run \`${{ command }}\`.`,
+          )
         : state.pathSetup?.added
-          ? `Installed at ${state.installedPath} and added to PATH in ${state.pathSetup.file}.${blocked} Open a new terminal and run \`${command}\`.`
-          : `Installed at ${state.installedPath}, which is not on your PATH yet.${blocked}${state.pathSetup ? "" : ` Add its folder to your PATH to run \`${command}\`.`}`;
+          ? resolve(
+              msg`Installed at ${{ path: state.installedPath }} and added to PATH in ${{ file: state.pathSetup.file }}.${{ blocked }} Open a new terminal and run \`${{ command }}\`.`,
+            )
+          : state.pathSetup
+            ? resolve(
+                msg`Installed at ${{ path: state.installedPath }}, which is not on your PATH yet.${{ blocked }}`,
+              )
+            : resolve(
+                msg`Installed at ${{ path: state.installedPath }}, which is not on your PATH yet.${{ blocked }} Add its folder to your PATH to run \`${{ command }}\`.`,
+              );
 
   return (
     <SettingsRow
@@ -94,8 +106,8 @@ export function CliCommandSettingsRow() {
             onClick={() => run(installed ? "uninstall" : "install")}
           >
             {installed
-              ? resolve(msg("Remove", { $context: "verb, uninstalls the t3 command" }))
-              : resolve(msg("Install", { $context: "verb, installs the t3 command" }))}
+              ? resolve(msg({ context: "verb, uninstalls the t3 command" })`Remove`)
+              : resolve(msg({ context: "verb, installs the t3 command" })`Install`)}
           </Button>
         </div>
       }

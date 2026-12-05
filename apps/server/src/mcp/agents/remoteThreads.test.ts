@@ -29,6 +29,9 @@ import * as PeerLinkRequests from "../../peer/PeerLinkRequests.ts";
 import * as Membership from "../../peer/Membership.ts";
 import * as PeerLinks from "../../peer/PeerLinks.ts";
 import * as PeerMcpClient from "../../peer/PeerMcpClient.ts";
+import * as HandoffImport from "../../peer/handoff/HandoffImport.ts";
+import * as ThreadHandoff from "../../peer/handoff/ThreadHandoff.ts";
+import * as ThreadImportService from "../../orchestration-v2/ThreadImportService.ts";
 import * as RemoteDelegation from "../../peer/RemoteDelegation.ts";
 import * as TailnetDevices from "../../peer/TailnetDevices.ts";
 import * as ThreadLaunch from "../../orchestration-v2/ThreadLaunchService.ts";
@@ -317,6 +320,9 @@ const makeLayer = (
     peers,
     Layer.mock(ProviderRegistry.ProviderRegistry)({ getProviders: Effect.succeed([]) }),
     Layer.mock(ProjectCloneTracker.ProjectCloneTracker)({ discard: () => Effect.void }),
+    Layer.mock(ThreadHandoff.ThreadHandoff)({}),
+    Layer.mock(HandoffImport.HandoffImport)({}),
+    Layer.mock(ThreadImportService.ThreadImportService)({}),
     Layer.succeed(LocalGatewayPort, {
       environmentId: devBox,
       label: "dev-box",

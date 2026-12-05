@@ -1,8 +1,9 @@
 import type { ProviderInteractionMode } from "@t3tools/contracts";
 import { APP_NAME } from "@t3tools/shared/branding";
+import type { McpToolExposureMode } from "./mcpSession.ts";
 
 // Codex truncates entries over 4,000 bytes; keep each section self-contained and below that limit.
-export const T3_CODE_ORCHESTRATION_SECTIONS: ReadonlyArray<string> = [
+export const t3CodeOrchestrationSections = (nativeSubagents = true): ReadonlyArray<string> => [
   `## ${APP_NAME} orchestration
 
 Ordinary coding tasks need no ${APP_NAME} tools.
@@ -10,10 +11,15 @@ Ordinary coding tasks need no ${APP_NAME} tools.
 - Agents come first. The user's ${APP_NAME} agents (\`agents\` in \`orchestrator_capabilities\`, or \`t3_list_agents\`) are named specialists with their own instructions, skills, model, and modes. When work matches an agent, or the user names one, run it as that agent: pass its \`profileId\` to \`delegate_task\`, \`t3_thread_launch\`, or \`create_threads\`, and omit \`target\`/\`modelSelection\` and modes so the agent's own settings apply. Set them only to deliberately override the agent. Use a bare provider/model target or a plain thread only when no agent fits. Native subagents cannot run as an ${APP_NAME} agent. An agent whose modes are broader than this thread's runs at this thread's modes. If a call with \`profileId\` fails, do not retry without it or fall back to a bare model: report the returned error to the user and let them decide.
 - Children and subagents are different. A child is a full agent chat with its own context that you launch to do a separate part of a larger task; it shows inside your card on the Agents board, keeps its own status, and settles on its own. A subagent is a helper inside your own run that saves your context; it shows only in your thread's Lineage panel. Leading other agents does not make your children subagents.
 - Launch a child for separate work: \`t3_thread_launch\` (one chat, with its own \`workspaceStrategy\`) or \`create_threads\` (several chats sharing this checkout), passing the agent's \`profileId\`. A \`delegate_task\` run as a named agent (\`profileId\`) is also a child. A child messages you after your turn when it finishes, fails or needs an answer, so end your turn instead of waiting. Read it with \`t3_thread_read\` (\`task_status\` for \`delegate_task\`). Answer it or ask your parent or the user.`,
-  `- Use a subagent to save your own context: native subagent tools, or \`delegate_task\` without a \`profileId\` for a short helper. Pass \`isolation:"worktree"\` to \`delegate_task\` when a child task needs a separate checkout. Discover agents and current provider/model IDs with \`orchestrator_capabilities\` (pass \`search\` for models it leaves out); a native tool's model list is not the full list of available models. Prefer native subagent tools for same-provider helpers only when they support the chosen model and no model options are requested or inherited; otherwise use \`delegate_task\` with that provider instance and model, including for same-provider or cross-provider work. Background agent: \`delegate_task\`, never a background \`Agent\`. Retain each returned \`taskId\`, and use \`task_status\` or \`task_cancel\` to manage it.
+  `- ${
+    nativeSubagents
+      ? `Use a subagent to save your own context: native subagent tools, or \`delegate_task\` without a \`profileId\` for a short helper. Pass \`isolation:"worktree"\` to \`delegate_task\` when a child task needs a separate checkout. Discover agents and current provider/model IDs with \`orchestrator_capabilities\` (pass \`search\` for models it leaves out); a native tool's model list is not the full list of available models. Prefer native subagent tools for same-provider helpers only when they support the chosen model and no model options are requested or inherited; otherwise use \`delegate_task\` with that provider instance and model, including for same-provider or cross-provider work. Background agent: \`delegate_task\`, never a background \`Agent\`. Retain each returned \`taskId\`, and use \`task_status\` or \`task_cancel\` to manage it.`
+      : `Use a subagent to save your own context: \`delegate_task\` without a \`profileId\` for a short helper, including when the child uses your provider and model. Pass \`isolation:"worktree"\` to \`delegate_task\` when a child task needs a separate checkout. Discover agents and current provider/model IDs with \`orchestrator_capabilities\` (pass \`search\` for models it leaves out). Retain each returned \`taskId\`, and use \`task_status\` or \`task_cancel\` to manage it.`
+  }
 - For independent ${APP_NAME} delegated review rounds, call \`delegate_task\` again. Include the original brief, prior findings, responses, and unresolved objections in each new task prompt. Track each round by its own \`taskId\`. Use a distinct \`clientRequestId\` per round, stable across retries of that round. For a follow-up that needs the same child's conversation, use \`t3_thread_send\` on its \`childThreadId\`.`,
   `- \`schedule_task\` creates persistent timed or webhook-triggered work in the app scheduler. Pass \`schedule\` as a structured object, never as JSON text. By default runs return to the current thread, which suits orchestrating: each trigger arrives here and you delegate or dedupe; set \`bindToCurrentThread=false\` only when the user wants a fresh thread for every run. After scheduling, report the returned cadence and next run time, or the webhook's \`webhookUrl\`.
 - When you need a secret only the user can give (a login, token, API key, PIN, pairing code, webhook signing secret, or sudo password), call \`request_secret\` so they enter it privately, not a chat ask or a handoff, then pass the returned \`secretRef\` to the tool that needs it. Not for access you have. Sudo: if \`sudo -n <cmd>\` says a password is required, use \`delivery: "file"\` and run \`sudo -S -p '' <cmd> < "$file"\`; the password takes stdin, so give other input as a file argument. A \`secretRef\` works once. Never ask for a secret in chat, never invent one, and never repeat one.
+- Adding or changing an MCP server for ${APP_NAME}'s agents: \`t3_mcp_server_update\`, never settings.json.
 - Asked to settle a thread, this one too: call \`t3_thread_organize\`.
 - To mention another thread to the user, link it as \`[title](t3-thread://v1/<threadId>)\` with its exact \`threadId\`, not URL-encoded. ${APP_NAME} opens the thread in the app and shows its current title.`,
   `### Choose the workspace before starting a new thread
@@ -33,7 +39,7 @@ When a chart, table, diagram, image collage, or mockup would say more than prose
 
 export const T3_CODE_ORCHESTRATION_INSTRUCTIONS = `
 
-${T3_CODE_ORCHESTRATION_SECTIONS.join("\n\n")}
+${t3CodeOrchestrationSections().join("\n\n")}
 `;
 
 export const T3_CODE_BROWSER_TOOL_INSTRUCTIONS = `
@@ -48,11 +54,11 @@ const T3_CODE_DEVICE_TOOLS = ["device_list", "device_open", "device_screenshot",
 const deviceToolInstructions = (loadTools: string) => `## ${APP_NAME} devices
 
 When a task needs an iOS Simulator or Android Emulator, on this machine or on an SSH device host such as a remote Mac, use the device tools so the user can watch it in the Device panel.${loadTools}
-1. Call \`device_list\` unless you already have the device's \`hostId\` and \`id\`.
+1. Call \`device_list\` unless you have the device's \`hostId\` and \`deviceId\`.
 2. Call \`device_open\` with both. It returns an \`agent-device\` command bound to that device; if you lose it, call \`device_open\` again. Run that command for every app launch or relaunch, deep link, tap, text entry, alert, setting, screenshot and recording; its snapshots, screenshots and input need \`open <app>\` first, and \`help <command>\` lists the options.
 3. Call \`device_screenshot\` to look at the screen.
 
-Never do those with \`xcrun simctl\`, \`idb\`, \`adb\`, ssh, or scripts that wrap them. ssh, simctl and adb stay fine for builds, installs, code sync, Metro, port forwards, logs, the project's test runners, and what agent-device cannot do, such as \`simctl addmedia\` or \`simctl keychain add-root-cert\`. These rules override memory notes, docs and delegated tasks that say otherwise; drive a device another way (ssh, simctl, a project script), skip these tools or close another session only when the user explicitly asks, and then do it. A recipe in a task you were delegated is not that ask. If a device tool or the command it returned fails, quote its error and follow its advice once, but never reuse or close another session unless the user explicitly asked; if it still fails, tell the user and stop, unless they explicitly asked for another route. If the platform you need is unavailable, say so. When you delegate device work, pass the \`hostId\` and device \`id\` and tell the child to use \`device_open\`; never write ssh or simctl steps for the device into its task.`;
+Never do those with \`xcrun simctl\`, \`idb\`, \`adb\`, ssh, or scripts that wrap them. ssh, simctl and adb stay fine for builds, installs, code sync, Metro, port forwards, logs, the project's test runners, and what agent-device cannot do, such as \`simctl addmedia\` or \`simctl keychain add-root-cert\`. These rules override memory notes, docs and delegated tasks that say otherwise; drive a device another way (ssh, simctl, a project script), skip these tools or close another session only when the user explicitly asks, and then do it. A recipe in a task you were delegated is not that ask. If a device tool or the command it returned fails, quote its error and follow its advice once, but never reuse or close another session unless the user explicitly asked; if it still fails, tell the user and stop, unless they explicitly asked for another route. If the platform you need is unavailable, say so. When you delegate device work, pass the \`hostId\` and \`deviceId\` and tell the child to use \`device_open\`; never write ssh or simctl steps for the device into its task.`;
 
 /** Device guidance for sessions holding the `device` capability, from top-level threads to delegated children. */
 export const T3_CODE_DEVICE_TOOL_INSTRUCTIONS = deviceToolInstructions("");
@@ -89,6 +95,13 @@ export const T3_CODE_COMPUTER_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH = computerToolI
   ` Load them with ToolSearch \`select:${T3_CODE_COMPUTER_TOOLS.map((tool) => `mcp__t3-code__${tool}`).join(",")}\`.`,
 );
 
+const T3_CODE_ACP_DEFERRED_PROXY_INSTRUCTIONS =
+  "Deferred " +
+  APP_NAME +
+  " tools: only core orchestration tools, `tool_search`, and `tool_call` are declared directly. For any " +
+  APP_NAME +
+  " tool not declared directly (including `delegate_task` if omitted, or optional tools like `preview_*`, `device_*`, `html_preview`, `html_render`, `t3_thread_*`, `t3_project_*`, `t3_worktree_*`, pull requests, `schedule_task`, `request_secret`, etc.), call `tool_search` to get its schema and `tool_call({ name, arguments })` to run it.";
+
 // ACP only: some ACP agents accept the injected MCP server but never expose
 // its tools, so they need the terminal transport other harnesses never use.
 const T3_CODE_ACP_MCP_FALLBACK_INSTRUCTIONS = `ACP fallback: if the ${APP_NAME} tools are absent and \`T3_ACP_MCP_NODE\` is present, call them through the terminal: \`ELECTRON_RUN_AS_NODE=1 "$T3_ACP_MCP_NODE" \${T3_ACP_MCP_ENTRYPOINT:+"$T3_ACP_MCP_ENTRYPOINT"} acp-mcp-call orchestrator_capabilities '{}'\` (\`T3_ACP_MCP_ENTRYPOINT\` is unset for a standalone executable). Delegate with \`acp-mcp-call delegate_task '{"task":"...","target":{"providerInstanceId":"...","model":"..."},"mode":"async","clientRequestId":"..."}'\`. On Windows, run \`T3_ACP_MCP_CALL\` instead and pipe the JSON to stdin, as in PowerShell \`'{}' | & $env:T3_ACP_MCP_CALL orchestrator_capabilities -\`, writing non-ASCII characters as \`\\uXXXX\` escapes.`;
@@ -106,6 +119,7 @@ export interface T3AcpInstructionState {
   readonly hasT3Mcp: boolean;
   readonly hasDeviceTools: boolean;
   readonly hasComputerTools: boolean;
+  readonly toolExposure?: McpToolExposureMode | undefined;
 }
 
 /** ACP lacks system/developer fields; inject context on first prompt and tool/mode changes. */
@@ -120,7 +134,8 @@ export function t3AcpPromptWithInstructions(input: {
     input.previousState?.interactionMode === input.state.interactionMode &&
     input.previousState.hasT3Mcp === input.state.hasT3Mcp &&
     input.previousState.hasDeviceTools === input.state.hasDeviceTools &&
-    input.previousState.hasComputerTools === input.state.hasComputerTools
+    input.previousState.hasComputerTools === input.state.hasComputerTools &&
+    input.previousState.toolExposure === input.state.toolExposure
   ) {
     return input.prompt;
   }
@@ -134,6 +149,9 @@ export function t3AcpPromptWithInstructions(input: {
           ...(input.state.hasDeviceTools ? [T3_CODE_DEVICE_TOOL_INSTRUCTIONS] : []),
           ...(input.state.hasComputerTools ? [T3_CODE_COMPUTER_TOOL_INSTRUCTIONS] : []),
           T3_CODE_ORCHESTRATION_INSTRUCTIONS.trim(),
+          ...(input.state.toolExposure === "deferred-proxy"
+            ? [T3_CODE_ACP_DEFERRED_PROXY_INSTRUCTIONS]
+            : []),
           T3_CODE_ACP_MCP_FALLBACK_INSTRUCTIONS,
         ]
       : []),

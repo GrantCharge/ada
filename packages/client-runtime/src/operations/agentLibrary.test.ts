@@ -137,6 +137,7 @@ it.effect(
             Option.some({
               client,
               inboundFrames: Effect.succeed(0),
+              awaitingReply: Effect.succeed(false),
               initialConfig: Effect.succeed({
                 environment: {
                   capabilities: {

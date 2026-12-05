@@ -67,11 +67,13 @@ export class PrimaryEnvironmentRequestError extends Schema.TaggedError<PrimaryEn
   override get message(): string {
     const reason =
       this.status !== undefined
-        ? `HTTP ${this.status}`
+        ? m(msg`HTTP ${{ status: this.status }}`)
         : Cause.isTimeoutError(this.cause)
-          ? "timed out"
-          : "server unreachable";
-    return `Primary environment request failed during ${this.operation} (${reason}).`;
+          ? m(msg("timed out"))
+          : m(msg("server unreachable"));
+    return m(
+      msg`Primary environment request failed during ${{ operation: this.operation }} (${{ reason }}).`,
+    );
   }
 }
 

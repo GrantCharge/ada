@@ -50,7 +50,7 @@ export class NpmRelease extends Context.Service<
 >()("t3/service/npmRelease") {}
 
 /** The newest published release on `channel`, paging past newer releases on other channels. */
-export const findNewestReleaseVersion = Effect.fn("NpmRelease.findNewestReleaseVersion")(function* (
+const findNewestReleaseVersion = Effect.fn("NpmRelease.findNewestReleaseVersion")(function* (
   channel: CliReleaseChannel,
 ) {
   const environment = yield* HostProcess.Environment;

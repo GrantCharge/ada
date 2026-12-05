@@ -10,10 +10,14 @@ export type MobileApplicationActiveWakeup = Extract<
 export function mobileApplicationActiveWakeup(
   leftActiveAtMs: number | null,
   activeAtMs: number,
-): MobileApplicationActiveWakeup {
-  return leftActiveAtMs !== null && activeAtMs - leftActiveAtMs >= MOBILE_LONG_BACKGROUND_AFTER_MS
-    ? "application-active-long"
-    : "application-active-probe";
+  backgrounded = true,
+): MobileApplicationActiveWakeup | null {
+  if (leftActiveAtMs === null) return null;
+  if (activeAtMs - leftActiveAtMs >= MOBILE_LONG_BACKGROUND_AFTER_MS) {
+    return "application-active-long";
+  }
+  // iOS goes inactive without suspending for Control Center, alerts, and the app switcher.
+  return backgrounded ? "application-active-probe" : null;
 }
 
 // iOS can suspend JS before `background` arrives, so time away from `inactive`.
@@ -22,13 +26,16 @@ export function makeApplicationActiveWakeups(
   nowMs: number,
 ): (state: string, nowMs: number) => MobileApplicationActiveWakeup | undefined {
   let leftActiveAtMs = initialState === "inactive" || initialState === "background" ? nowMs : null;
+  let backgrounded = initialState === "background";
   return (state, atMs) => {
     if (state !== "active") {
       leftActiveAtMs ??= atMs;
+      if (state === "background") backgrounded = true;
       return undefined;
     }
-    const wakeup = mobileApplicationActiveWakeup(leftActiveAtMs, atMs);
+    const wakeup = mobileApplicationActiveWakeup(leftActiveAtMs, atMs, backgrounded);
     leftActiveAtMs = null;
-    return wakeup;
+    backgrounded = false;
+    return wakeup ?? undefined;
   };
 }

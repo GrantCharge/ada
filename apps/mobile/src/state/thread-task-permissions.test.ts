@@ -21,6 +21,7 @@ import {
   v2Projection,
 } from "../../../../packages/client-runtime/src/state/orchestrationV2TestFixtures";
 import type { DraftComposerImageAttachment } from "../lib/composerImages";
+import type { QueuedRunEdit } from "./queued-run-edit";
 import type { PendingThreadRequests } from "@t3tools/client-runtime/state/thread-requests";
 import {
   makeThreadRequestsResolvedAnnouncer,
@@ -43,6 +44,8 @@ const state = vi.hoisted(() => ({
   projection: null as OrchestrationV2ThreadProjection | null,
   pendingRequests: { approvals: [], userInputs: [] } as PendingThreadRequests,
   enqueue: vi.fn(async () => undefined),
+  queuedEdit: null as QueuedRunEdit | null,
+  editQueuedRun: vi.fn(),
   freshPending: false,
   setFreshPending: vi.fn(),
   clearDraft: vi.fn(),
@@ -90,7 +93,14 @@ vi.mock("react", () => ({
 }));
 vi.mock("gt-react-native", async (importOriginal) => {
   const gt = await importOriginal<typeof import("gt-react-native")>();
-  return { ...gt, useLocale: () => "en", useMessages: () => gt.mFallback };
+  // The testing entry renders the English source with no provider and no React.
+  const sourceGT = await gt.getGT();
+  return {
+    ...gt,
+    useGT: () => sourceGT,
+    useLocale: () => "en",
+    useMessages: () => gt.mFallback,
+  };
 });
 vi.mock("expo-crypto", () => ({ randomUUID: () => "uuid" }));
 vi.mock("../lib/attachmentUpload", async () => {
@@ -122,9 +132,13 @@ vi.mock("../lib/composerAttachmentPreviewRetention", () => ({
     };
   },
 }));
-vi.mock("./queued-run-edit", () => ({
+vi.mock("./queued-run-edit", async () => ({
+  ...(await import("./queued-edit-draft-key")),
   useQueuedRunEdit: () => null,
-  getQueuedRunEdit: () => null,
+  getQueuedRunEdit: () => state.queuedEdit,
+  keptQueuedEditAttachments: () => [],
+  startQueuedRunEditSave: () => () => true,
+  resolveQueuedEditPayload: () => ({ attachments: [] }),
 }));
 vi.mock("./preferences", async () => {
   const { Atom, AsyncResult } = await import("effect/reactivity");
@@ -170,6 +184,7 @@ vi.mock("./threads", async () => {
       respondToApproval: state.approve,
       respondToUserInput: state.answer,
       uploadFeedback: state.feedback,
+      editQueuedRun: state.editQueuedRun,
     },
   };
 });
@@ -234,11 +249,17 @@ import { useThreadComposerState } from "./use-thread-composer-state";
 import { useSelectedThreadRequests } from "./use-selected-thread-requests";
 import { questionAttachmentDraftKey } from "./question-attachments";
 import { startQuestionImagePreparation } from "./question-attachment-preparation";
-import { abortComposerDraftOperations } from "./composerDraftOperations";
+import {
+  abortComposerDraftOperations,
+  startComposerDraftOperation,
+} from "./composerDraftOperations";
+import { queuedEditDraftKey } from "./queued-edit-draft-key";
+import { scopedThreadKey } from "../lib/scopedEntities";
 
 const NO_SIDE_CHATS = { startSideChat: async () => false };
 
 beforeEach(() => {
+  state.queuedEdit = null;
   state.grantedEnvironments = new Set(["primary"]);
   state.connectionState = "connected";
   state.draft = {
@@ -273,6 +294,34 @@ beforeEach(() => {
 });
 
 describe("mobile task permissions", () => {
+  it("keeps the queued edit open until an attachment operation finishes", async () => {
+    state.grantedEnvironments.add("secondary");
+    state.queuedEdit = {
+      runId: RunId.make("queued-run"),
+      messageId: MessageId.make("queued-message"),
+      originalText: "Keep my draft",
+      existingAttachments: [],
+    };
+    state.editQueuedRun.mockResolvedValue(AsyncResult.success(undefined));
+    const threadKey = scopedThreadKey(EnvironmentId.make("secondary"), ThreadId.make("thread"));
+    const operation = startComposerDraftOperation(
+      queuedEditDraftKey(threadKey, state.queuedEdit.runId),
+    );
+    const composer = useThreadComposerState(NO_SIDE_CHATS);
+    await composer.onSendMessage().finally(operation.finish);
+
+    expect(Alert.alert).toHaveBeenCalledWith(
+      "Could not save the queued message",
+      "Wait for draft changes to finish before saving.",
+    );
+    expect(state.editQueuedRun).not.toHaveBeenCalled();
+    expect(state.clearDraft).not.toHaveBeenCalled();
+
+    await composer.onSendMessage();
+    expect(state.editQueuedRun).toHaveBeenCalledOnce();
+    expect(state.clearDraft).toHaveBeenCalledOnce();
+  });
+
   it("consumes an approval reply without queueing a parent message", async () => {
     state.grantedEnvironments.add("secondary");
     const composer = useThreadComposerState(NO_SIDE_CHATS);
@@ -317,6 +366,15 @@ describe("mobile task permissions", () => {
     expect(state.clearDraft).not.toHaveBeenCalled();
     composer.onChangeDraftMessage("Edited locally");
     expect(state.draft.text).toBe("Edited locally");
+  });
+
+  it("keeps the draft and blocks messages and commands while the workspace is missing", async () => {
+    state.grantedEnvironments.add("secondary");
+    const composer = useThreadComposerState({ ...NO_SIDE_CHATS, workspaceMissing: true });
+    expect(await composer.onSendMessage()).toBeNull();
+    expect(await composer.onSendCommand("/goal clear")).toBeNull();
+    expect(state.enqueue).not.toHaveBeenCalled();
+    expect(state.clearDraft).not.toHaveBeenCalled();
   });
 
   it("keeps an armed fresh session for the message after an approval redirect", async () => {

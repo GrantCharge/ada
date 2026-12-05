@@ -43,7 +43,7 @@ function StripTask({ entry }: { readonly entry: ComputerActivityEntry }) {
     <div
       data-computer-strip-task=""
       role="group"
-      aria-label={gt("Computer use on {environment}", { environment: entry.environmentLabel })}
+      aria-label={gt`Computer use on ${{ environment: entry.environmentLabel }}`}
       className="flex min-w-0 flex-col gap-1 border-b border-border/40 py-1.5 last:border-b-0"
     >
       <div className="flex min-w-0 items-center gap-2">
@@ -67,8 +67,8 @@ function StripTask({ entry }: { readonly entry: ComputerActivityEntry }) {
         />
         <InlineButton tone="muted" disabled={stopping} onClick={() => void stop()}>
           {stopping
-            ? gt("Stopping...")
-            : gt("Stop", { $context: "button, stops a running computer task" })}
+            ? gt`Stopping...`
+            : gt({ context: "button, stops a running computer task" })`Stop`}
         </InlineButton>
       </div>
       {approval === undefined ? null : (

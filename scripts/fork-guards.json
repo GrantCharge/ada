@@ -39,7 +39,7 @@
     "protects": "a lossy mobile or tailnet path rides out packet-loss bursts",
     "test": "packages/client-runtime/src/connection/supervisor.test.ts",
     "title": "lets a short mobile resume probe use the remote deadline before replacing",
-    "sha256": "ffb7d8c639509406f373cacfe24698b45005dc40a7030274522ba982fe5f9cc6",
+    "sha256": "a22b77c219b6d04a34e9b832f56b2bbd11ccbba58cdded20654a208c032c5447",
     "sources": ["packages/client-runtime/src/connection/supervisor.ts"]
   },
   {

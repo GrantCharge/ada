@@ -7,17 +7,14 @@ import {
 } from "./app-state-wakeups";
 
 describe("mobileApplicationActiveWakeup", () => {
-  it("uses a fast probe after a short interruption", () => {
-    expect(mobileApplicationActiveWakeup(null, 20_000)).toBe("application-active-probe");
-    expect(
-      mobileApplicationActiveWakeup(20_000, 20_000 + MOBILE_LONG_BACKGROUND_AFTER_MS - 1),
-    ).toBe("application-active-probe");
-  });
-
-  it("replaces the session after a meaningful background suspension", () => {
-    expect(mobileApplicationActiveWakeup(20_000, 20_000 + MOBILE_LONG_BACKGROUND_AFTER_MS)).toBe(
-      "application-active-long",
-    );
+  it.each([
+    ["never left active", null, 5_000, true, null],
+    ["inactive without background", 0, 5_000, false, null],
+    ["background just under 10 s", 0, 9_999, true, "application-active-probe"],
+    ["background of 10 s or more", 0, 10_000, true, "application-active-long"],
+    ["inactive of 10 s or more", 0, 10_000, false, "application-active-long"],
+  ] as const)("%s", (_case, leftActiveAtMs, activeAtMs, backgrounded, expected) => {
+    expect(mobileApplicationActiveWakeup(leftActiveAtMs, activeAtMs, backgrounded)).toBe(expected);
   });
 });
 
@@ -41,11 +38,12 @@ describe("makeApplicationActiveWakeups", () => {
     );
   });
 
-  it("probes after a short interruption and times each absence on its own", () => {
+  it("skips a short inactive spell and probes after a short background", () => {
     const wakeupFor = makeApplicationActiveWakeups("active", 0);
 
     wakeupFor("inactive", 1_000);
-    expect(wakeupFor("active", 3_000)).toBe("application-active-probe");
+    expect(wakeupFor("active", 3_000)).toBeUndefined();
+    wakeupFor("inactive", 59_000);
     wakeupFor("background", 60_000);
     expect(wakeupFor("active", 62_000)).toBe("application-active-probe");
   });

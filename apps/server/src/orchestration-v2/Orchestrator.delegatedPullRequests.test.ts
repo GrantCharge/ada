@@ -36,7 +36,7 @@ const adapter = {
 const database = Sqlite.layerMemory;
 const testLayer = Layer.mergeAll(
   database,
-  projectionLayer.pipe(Layer.provide(database)),
+  projectionLayer.pipe(Layer.provide(Layer.merge(database, NodeCrypto.layer))),
   ProviderReplayHarness.layerWithRegistry(
     { name: "delegated-pull-requests" },
     ProviderAdapterRegistry.layerFromAdapters([adapter]),

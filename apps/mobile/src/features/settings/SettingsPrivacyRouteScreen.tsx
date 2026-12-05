@@ -76,24 +76,21 @@ export function SettingsPrivacyRouteScreen() {
         });
         if (result._tag !== "Failure" || isAtomCommandInterrupted(result)) return null;
         const error = squashAtomCommandFailure(result);
-        return gt("{environment}: {error}", {
-          environment: target.label,
-          error: error instanceof Error ? error.message : String(error),
-        });
+        return gt`${{ environment: target.label }}: ${{ error: error instanceof Error ? error.message : String(error) }}`;
       }),
     ).then((outcomes) => {
       const failures = outcomes.filter((outcome) => outcome !== null);
       if (failures.length === 0) return;
       if (failures.length === targets.length) setPending(null);
-      Dialog.alert(gt("Could not save settings"), failures.join("\n\n"));
+      Dialog.alert(gt`Could not save settings`, failures.join("\n\n"));
     });
   };
-  const customHint = gt("Custom: some providers differ below.");
+  const customHint = gt`Custom: some providers differ below.`;
   const withHint = (description: string, state: string) =>
     state === "custom" ? `${description} ${customHint}` : description;
 
   return (
-    <SettingsScreen title={gt("Privacy")}>
+    <SettingsScreen title={gt`Privacy`}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         showsVerticalScrollIndicator={false}
@@ -102,16 +99,13 @@ export function SettingsPrivacyRouteScreen() {
         contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 18) + 18 }}
       >
         <SettingsSection
-          footer={gt(
-            "Changes apply to provider processes {app} starts next; running sessions keep their settings.",
-            { app: MOBILE_APP_NAME },
-          )}
+          footer={gt`Changes apply to provider processes ${{ app: MOBILE_APP_NAME }} starts next; running sessions keep their settings.`}
         >
           <SettingsSwitchRow
             icon="eye.slash"
-            label={gt("Block provider telemetry")}
+            label={gt`Block provider telemetry`}
             subtitle={withHint(
-              gt("Usage analytics, error reports and feedback uploads from every provider CLI."),
+              gt`Usage analytics, error reports and feedback uploads from every provider CLI.`,
               telemetry,
             )}
             value={telemetry === "on"}
@@ -129,11 +123,9 @@ export function SettingsPrivacyRouteScreen() {
           />
           <SettingsSwitchRow
             icon="wifi.slash"
-            label={gt("Block non-essential traffic")}
+            label={gt`Block non-essential traffic`}
             subtitle={withHint(
-              gt(
-                "Also stops update checks and other optional calls. This can break auto-update, cloud features and model lists.",
-              ),
+              gt`Also stops update checks and other optional calls. This can break auto-update, cloud features and model lists.`,
               network,
             )}
             value={network === "on"}
@@ -151,11 +143,11 @@ export function SettingsPrivacyRouteScreen() {
           />
         </SettingsSection>
 
-        <SettingsSection title={gt("Environments")}>
+        <SettingsSection title={gt`Environments`}>
           {statuses.length === 0 ? (
             <ListRowLayout
               icon="info.circle"
-              label={gt("Connect an environment to apply these settings.")}
+              label={gt`Connect an environment to apply these settings.`}
             />
           ) : (
             statuses.map((status) => (
@@ -164,10 +156,8 @@ export function SettingsPrivacyRouteScreen() {
                 icon={status.applied ? "checkmark.circle" : "exclamationmark.triangle"}
                 label={
                   status.applied
-                    ? gt("Applied on {environment}", { environment: status.label })
-                    : gt("Not applied on {environment}: update its server", {
-                        environment: status.label,
-                      })
+                    ? gt`Applied on ${{ environment: status.label }}`
+                    : gt`Not applied on ${{ environment: status.label }}: update its server`
                 }
               />
             ))
@@ -209,7 +199,7 @@ export function SettingsPrivacyRouteScreen() {
                 <ListActionRow
                   icon="arrow.up.right"
                   label={m(account.label)}
-                  description={gt("Whether your prompts train models is an account setting.")}
+                  description={gt`Whether your prompts train models is an account setting.`}
                   onPress={() => void tryOpenExternalUrl(account.url)}
                 />
               ) : null}

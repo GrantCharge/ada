@@ -13,7 +13,7 @@ function hostAbility(host: ComputerHostView, resolve: ReturnType<typeof useMessa
     return resolve(msg("Works from accessibility; screen reading is off"));
   }
   return host.busyTaskId === null
-    ? resolve(msg("Ready", { $context: "a connected computer is ready to use" }))
+    ? resolve(msg({ context: "a connected computer is ready to use" })`Ready`)
     : resolve(msg("Running a task"));
 }
 
@@ -32,12 +32,10 @@ export function ComputerUseHostsRow(props: {
     <View className="bg-grouped-card">
       <ListRowLayout
         icon="desktopcomputer"
-        label={gt("Connected computers")}
+        label={gt`Connected computers`}
         description={
           hosts.length === 0
-            ? gt(
-                "None. Open Ada on the computer you want to use and allow this environment there; a computer is available only while Ada is open on it.",
-              )
+            ? gt`None. Open Ada on the computer you want to use and allow this environment there; a computer is available only while Ada is open on it.`
             : hosts
                 .map(
                   (entry) =>
@@ -45,7 +43,7 @@ export function ComputerUseHostsRow(props: {
                 )
                 .join("\n")
         }
-        detail={gt("{count} connected", { count: hosts.length })}
+        detail={gt`${{ count: hosts.length }} connected`}
       />
     </View>
   );

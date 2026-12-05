@@ -8,6 +8,8 @@ const route = vi.hoisted(() => ({ pathname: "/agents", navigate: vi.fn() }));
 vi.mock("@tanstack/react-router", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@tanstack/react-router")>()),
   useLocation: ({ select }: { select: (value: { pathname: string }) => unknown }) => select(route),
+  useMatches: ({ select }: { select: (matches: Array<{ pathname: string }>) => unknown }) =>
+    select([{ pathname: route.pathname }]),
   useNavigate: () => route.navigate,
   useParams: () => ({}),
   createFileRoute: () => (options: unknown) => options,

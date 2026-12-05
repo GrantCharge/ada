@@ -409,7 +409,8 @@ fi
 first_other="$(command -v "$command_name" 2>/dev/null | tr -s / || true)"
 case "$first_other" in "" | "${bin_dir}/${command_name}") first_other= ;; esac
 if [ -n "$first_other" ]; then
-  printf '  Another %s at %s runs first, so run %s%s/%s%s to use this one.\n\n' "$command_name" "$first_other" "$bold" "$bin_dir" "$command_name" "$reset"
+  shown="$(printf '%sx' "${bin_dir}/${command_name}" | sed "s/'/'\\\\''/g")"
+  printf "  Another %s at %s runs first, so run %s'%s'%s to use this one.\\n\\n" "$command_name" "$first_other" "$bold" "${shown%x}" "$reset"
 else
   case ":${PATH}:" in
     *":${bin_dir}:"* | *":${bin_dir}/:"*) printf '  Run %s%s%s to use Ada here, or %s%s up%s to use it from your other devices.\n\n' "$bold" "$command_name" "$reset" "$bold" "$command_name" "$reset" ;;

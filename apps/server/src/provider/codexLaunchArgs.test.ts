@@ -2,8 +2,10 @@ import * as NodeAssert from "node:assert/strict";
 
 import {
   ALLOW_ALL_PROVIDER_PRIVACY_CHOICE,
+  CodexSettings,
   DEFAULT_PROVIDER_PRIVACY_CHOICE,
 } from "@t3tools/contracts";
+import * as Schema from "effect/Schema";
 import { describe, it } from "vite-plus/test";
 
 import {
@@ -12,6 +14,8 @@ import {
   codexMcpListLaunchArgs,
   resolveCodexLaunchArgs,
 } from "./codexLaunchArgs.ts";
+
+const decodeCodexSettings = Schema.decodeUnknownSync(CodexSettings);
 
 describe("codexAppServerArgs", () => {
   it("turns Codex analytics and feedback off before launch args, so the user's -c wins", () => {
@@ -48,12 +52,24 @@ describe("codexAppServerArgs", () => {
     {
       name: "preserves escaped TOML quotes in config values",
       launchArgs: String.raw`--config model=\"gpt-6.1-sol\" --strict-config`,
+      version: "0.167.0",
       expected: ["--config", 'model="gpt-6.1-sol"', "--strict-config"],
     },
     {
       name: "lets launch args override the unload delay",
       launchArgs: "-c thread_unload_delay_secs=1800",
       expected: ["-c", "thread_unload_delay_secs=1800"],
+    },
+    {
+      name: "preserves an escaped trailing space in saved launch arguments",
+      launchArgs: "--cloud-skills-snapshot /tmp/skills.json\\ ",
+      expected: ["--cloud-skills-snapshot", "/tmp/skills.json "],
+    },
+    {
+      name: "drops unescaped Unicode padding around saved launch arguments",
+      launchArgs: "\u00a0--strict-config\u00a0",
+      version: "0.167.0",
+      expected: ["--strict-config"],
     },
     {
       name: "preserves an escaped trailing space in the environment override",
@@ -65,17 +81,29 @@ describe("codexAppServerArgs", () => {
       name: "uses configured arguments when the environment override is blank",
       launchArgs: "--strict-config",
       environment: { T3CODE_CODEX_LAUNCH_ARGS: " \t " },
+      version: "0.167.0",
       expected: ["--strict-config"],
     },
   ])("asks Codex to unload unsubscribed threads immediately and $name", (row) => {
-    const launchArgs = resolveCodexLaunchArgs(row.launchArgs, row.environment ?? {});
-    NodeAssert.deepStrictEqual(codexAppServerArgs(launchArgs), [
+    const settings = decodeCodexSettings({ launchArgs: row.launchArgs });
+    const launchArgs = resolveCodexLaunchArgs(settings.launchArgs, row.environment ?? {});
+    NodeAssert.deepStrictEqual(codexAppServerArgs(launchArgs, undefined, row.version), [
       "app-server",
       "-c",
       "thread_unload_delay_secs=0",
       ...row.expected,
     ]);
   });
+
+  it.each(["0.153.0", null])(
+    "keeps strict config on Codex %s without adding an unknown key",
+    (version) => {
+      NodeAssert.deepStrictEqual(codexAppServerArgs("--strict-config", undefined, version), [
+        "app-server",
+        "--strict-config",
+      ]);
+    },
+  );
 });
 
 describe("codexExecLaunchArgs", () => {

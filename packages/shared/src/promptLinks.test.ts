@@ -55,6 +55,17 @@ describe("parseNewThreadLink", () => {
         model: "gpt-5",
       },
     });
+    for (const repo of [
+      "https://github.com/octocat/Hello-World?tab=readme-ov-file",
+      "https://github.com/octocat/Hello-World/?tab=readme-ov-file#readme",
+      "https://github.com/octocat/Hello-World#readme",
+    ]) {
+      const link = parseNewThreadLink(new URLSearchParams({ prompt: "x", repo }).toString());
+      expect(link.ok && link.value.kind === "new" && link.value.repository).toEqual({
+        owner: "octocat",
+        name: "Hello-World",
+      });
+    }
   });
 
   it("reads a pull request link, whose prompt is optional", () => {
@@ -79,6 +90,10 @@ describe("parseNewThreadLink", () => {
     expect(parseNewThreadLink("?prompt=%E2%80%8B").ok).toBe(false);
     expect(parseThreadLinkPrompt("?prompt=%E2%80%8B").ok).toBe(false);
     expect(parseNewThreadLink("?prompt=x&repo=../etc").ok).toBe(false);
+    const treeLink = "https://github.com/octocat/Hello-World/tree/main?tab=readme-ov-file";
+    expect(
+      parseNewThreadLink(new URLSearchParams({ prompt: "x", repo: treeLink }).toString()).ok,
+    ).toBe(false);
     expect(parseNewThreadLink(`?prompt=${"x".repeat(8_001)}`).ok).toBe(false);
   });
 });
@@ -145,6 +160,12 @@ describe("link round trips", () => {
     expect(promptLinkAppPath("https://evil.test/new?prompt=hi", HOSTED)).toBeNull();
     expect(promptLinkAppPath("https://hosted.example/new?prompt=hi")).toBeNull();
     expect(promptLinkAppPath("t3code://app/index.html")).toBeNull();
+  });
+
+  it("normalizes a trailing slash on hosted new-thread prompt links", () => {
+    expect(promptLinkAppPath("https://hosted.example/new/?prompt=hi", HOSTED)).toBe(
+      "/new?prompt=hi",
+    );
   });
 
   it("maps links in browsers without URL.canParse, such as Safari before 17", () => {
