@@ -219,7 +219,7 @@ function changeRequestTerminologyForUrl(url: string | undefined) {
   return (host ?? sourceControlClients.get(undefined)).changeRequest;
 }
 
-function linkedPullRequestSnapshotStatus(
+export function linkedPullRequestSnapshotStatus(
   link: ThreadPullRequestLink,
 ): LinkedThreadPullRequestStatus | null {
   const snapshot = link.snapshot;

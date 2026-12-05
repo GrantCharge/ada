@@ -934,9 +934,9 @@ export function resolveSidebarFolderDot(
  * input; a settled child is done unless it still asks for something.
  */
 export function sidebarChildBucket(
-  thread: SidebarThreadStatusInput & Pick<SidebarThreadSummary, "settledOverride">,
+  thread: ThreadListStatusInput & Pick<SidebarThreadSummary, "settledOverride">,
 ): ChildStatusBucket {
-  const status = resolveSidebarThreadStatus(thread);
+  const status = resolveThreadListStatus(thread);
   if (status === "approval" || status === "input" || status === "request") return "needsInput";
   if (thread.settledOverride === "settled") return "done";
   if (status === "working") return "running";
@@ -945,7 +945,7 @@ export function sidebarChildBucket(
   return "done";
 }
 
-type SidebarNestingThread = SidebarThreadStatusInput &
+type SidebarNestingThread = ThreadListStatusInput &
   Pick<
     SidebarThreadSummary,
     | "environmentId"

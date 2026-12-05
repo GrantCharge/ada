@@ -589,6 +589,7 @@ it("lets Escape close the narrow right panel instead of stopping the thread", as
   function ChatWithEscapeStop() {
     const [open, setOpen] = useState(true);
     useChatShortcuts({
+      embeddedSurfaceRef: null,
       enabled: true,
       keybindings: compileResolvedKeybindingsConfig([{ key: "escape", command: "thread.stop" }]),
       scriptKeybindings: [],
@@ -710,6 +711,7 @@ it("closes an open menu when modelPicker.toggle opens and toggles the picker off
     const [open, setOpen] = useState(false);
     const searchInputRef = useRef<HTMLInputElement | null>(null);
     useChatShortcuts({
+      embeddedSurfaceRef: null,
       enabled: true,
       keybindings: [ctrl("m", "modelPicker.toggle", true)],
       scriptKeybindings: [],

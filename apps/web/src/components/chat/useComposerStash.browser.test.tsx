@@ -231,6 +231,7 @@ it("stashes a side chat's prompt when Mod+S is pressed inside its pane", async (
 function SideChatPane(props: { input: StashInput }) {
   const [composerElement, setComposerElement] = useState<HTMLElement | null>(null);
   useChatShortcuts({
+    embeddedSurfaceRef: null,
     enabled: true,
     embedded: true,
     composerElement,
@@ -363,6 +364,7 @@ function queuedEditInput(
     attachmentTargetKey: target,
     isComposerDraftTargetOpen: () => true,
     composerEditorRef: { current: null },
+    composerFormRef: { current: null },
     isRevertingCheckpoint: () => false,
     pendingThreadImportsRef: { current: new Map() },
     setComposerCursor: vi.fn(),

@@ -815,9 +815,9 @@ export function collectProviderUpdateTargets(
         skip(
           machine.turnedOff === true
             ? resolve(
-                msg("turned off", {
-                  $context: "why a server update was skipped: its saved connection is off",
-                }),
+                msg({
+                  context: "why a server update was skipped: its saved connection is off",
+                })`turned off`,
               )
             : (machine.connectionError ?? resolve(msg("not connected"))),
         );
@@ -830,18 +830,16 @@ export function collectProviderUpdateTargets(
         skip(
           outdated.length > 0
             ? resolve(
-                msg("no permission to update {providers} (grant Manage providers)", {
-                  providers: joinList(providerNames(outdated), resolve),
-                }),
+                msg`no permission to update ${{ providers: joinList(providerNames(outdated), resolve) }} (grant Manage providers)`,
               )
             : resolve(msg("no permission to update providers (grant Manage providers)")),
         );
       } else if (outdated.length > 0) {
         skip(
           resolve(
-            msg("still loading", {
-              $context: "why a server update was skipped: its settings have not arrived yet",
-            }),
+            msg({
+              context: "why a server update was skipped: its settings have not arrived yet",
+            })`still loading`,
           ),
         );
       }
@@ -866,21 +864,29 @@ export function collectProviderUpdateTargets(
       });
     }
     if (manual.length > 0) {
+      const providers = joinList(providerNames(manual), resolve);
       skip(
         resolve(
-          msg(
-            "{count, plural, one {{providers} needs a manual update} other {{providers} need a manual update}}",
-            { count: manual.length, providers: joinList(providerNames(manual), resolve) },
-          ),
+          msg`${plural(
+            { count: manual.length },
+            {
+              one: part`${{ providers }} needs a manual update`,
+              other: part`${{ providers }} need a manual update`,
+            },
+          )}`,
         ),
       );
     } else if (active.length > 0 && updatable.length === 0) {
+      const providers = joinList(providerNames(active), resolve);
       skip(
         resolve(
-          msg(
-            "{count, plural, one {{providers} is already updating} other {{providers} are already updating}}",
-            { count: active.length, providers: joinList(providerNames(active), resolve) },
-          ),
+          msg`${plural(
+            { count: active.length },
+            {
+              one: part`${{ providers }} is already updating`,
+              other: part`${{ providers }} are already updating`,
+            },
+          )}`,
         ),
       );
     }

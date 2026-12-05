@@ -1,4 +1,4 @@
-import { msg } from "gt-react";
+import { msg, useMessages } from "gt-react";
 import { useAtomValue } from "@effect/atom-react";
 import {
   type NetworkMemberState,
@@ -57,6 +57,7 @@ import { deviceNetwork, deviceNetworkHosts, tailnetDevices } from "~/state/tailn
 import { useAtomCommand } from "~/state/use-atom-command";
 import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
 import { useNowMinute } from "../../hooks/useNowMinute";
+import type { MessageResolver } from "~/i18n/messages";
 import { accessConfig } from "../auth/ConnectAgentSurface";
 import { ConnectionStatusDot } from "../ConnectionStatusDot";
 import { Button } from "../ui/button";
@@ -122,8 +123,8 @@ const STATUS_LABEL: Record<TailnetDeviceStatus, string> = {
 };
 const FOUND = "New device found on Tailscale";
 
-const accessLabel = (access: TailnetDeviceAccess) =>
-  access === "revoked" ? "Revoked" : accessConfig[access].label;
+const accessLabel = (access: TailnetDeviceAccess, resolve: MessageResolver) =>
+  access === "revoked" ? "Revoked" : resolve(accessConfig[access].label);
 const APP_ACCESS_LABEL: Record<NetworkAppAccess, string> = {
   "full-access": "Full access",
   "read-only": "Read-only",
@@ -176,6 +177,7 @@ function machineDetails(
   machine: DeviceNetworkMachine,
   /** Opened in this app and its session there cannot change anything. */
   readOnlyHere: boolean,
+  resolve: MessageResolver,
 ): ReadonlyArray<string | null> {
   const { entry } = machine;
   if (machine.kind === "found") return [FOUND, entry.tailnetName];
@@ -183,10 +185,14 @@ function machineDetails(
   const limits = entry.views.flatMap(({ host, device }) =>
     device.localLimit === null
       ? []
-      : [`Limited on ${hostLabel(network, host)} to ${accessConfig[device.localLimit].label}`],
+      : [
+          `Limited on ${hostLabel(network, host)} to ${resolve(accessConfig[device.localLimit].label)}`,
+        ],
   );
   return [
-    access !== null && access !== "full-access" ? `Limited to ${accessLabel(access)}` : null,
+    access !== null && access !== "full-access"
+      ? `Limited to ${accessLabel(access, resolve)}`
+      : null,
     ...limits,
     entry.inApp?.kind === "open" && readOnlyHere ? "Read-only in this app" : null,
     // Only a known limit is shown before opening; the result shows once it is open.
@@ -223,6 +229,7 @@ export function useMachineParts({
   readonly machine: DeviceNetworkMachine;
 }): MachineParts {
   const { entry } = machine;
+  const messages = useMessages();
   const controls = machineControls(machine, network);
   const operatesHere = useEnvironmentScope(entry.environmentId, AuthOrchestrationOperateScope);
   const admit = useAtomCommand(tailnetDevices.admit, { reportFailure: false });
@@ -277,7 +284,12 @@ export function useMachineParts({
 
   return {
     member: machine.kind === "member",
-    details: machineDetails(network, machine, entry.inApp?.kind === "open" && !operatesHere),
+    details: machineDetails(
+      network,
+      machine,
+      entry.inApp?.kind === "open" && !operatesHere,
+      messages,
+    ),
     actions: controls.allow ? (
       <Button size="xs" disabled={busy} onClick={() => void allow()}>
         {busy ? "Allowing…" : "Allow"}
@@ -296,7 +308,7 @@ export function useMachineParts({
                 >
                   {AuthMcpClientAccess.literals.map((option) => (
                     <MenuRadioItem key={option} value={option}>
-                      {accessConfig[option].label}
+                      {messages(accessConfig[option].label)}
                     </MenuRadioItem>
                   ))}
                 </MenuRadioGroup>
@@ -450,6 +462,7 @@ function LimitDialog({
   readonly host: EnvironmentId;
   readonly onClose: () => void;
 }) {
+  const messages = useMessages();
   const setLimit = useAtomCommand(deviceNetwork.setLimit, { reportFailure: false });
   const current = entry.views.find((view) => view.host === host)?.device.localLimit ?? NO_LIMIT;
   const [value, setValue] = useState<AuthMcpClientAccess | typeof NO_LIMIT>(current);
@@ -480,7 +493,8 @@ function LimitDialog({
           </DialogTitle>
           <DialogDescription>
             {label} alone keeps this limit. Every other machine still gives {entry.label} its
-            network access, {accessLabel(networkAccess)}. A limit wider than that changes nothing.
+            network access, {accessLabel(networkAccess, messages)}. A limit wider than that changes
+            nothing.
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
@@ -493,13 +507,13 @@ function LimitDialog({
           >
             <SelectTrigger aria-label={`Limit on ${label}`}>
               <SelectValue>
-                {value === NO_LIMIT ? "No limit" : accessConfig[value].label}
+                {value === NO_LIMIT ? "No limit" : messages(accessConfig[value].label)}
               </SelectValue>
             </SelectTrigger>
             <SelectPopup alignItemWithTrigger={false}>
               {options.map((option) => (
                 <SelectItem key={option} value={option} hideIndicator>
-                  {option === NO_LIMIT ? "No limit" : accessConfig[option].label}
+                  {option === NO_LIMIT ? "No limit" : messages(accessConfig[option].label)}
                 </SelectItem>
               ))}
             </SelectPopup>

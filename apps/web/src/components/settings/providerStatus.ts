@@ -96,7 +96,7 @@ export function getProviderSummary(
       : undefined;
     return {
       headline: credential
-        ? resolve(msg("Installed · {method} not checked", { method: credential }))
+        ? resolve(msg`Installed · ${{ method: credential }} not checked`)
         : resolve(msg("Installed · Sign-in not checked")),
       detail: provider.message ?? null,
     };
@@ -148,19 +148,17 @@ export function getProviderRuntimeSourcePresentation(
   switch (source) {
     case "managed":
       return {
-        label: resolve(msg("Managed by {appName}", { appName: APP_NAME })),
+        label: resolve(msg`Managed by ${{ appName: APP_NAME }}`),
         detail: resolve(
-          msg("{appName} installed this runtime and checks it for updates.", { appName: APP_NAME }),
+          msg`${{ appName: APP_NAME }} installed this runtime and checks it for updates.`,
         ),
         managed: true,
       };
     case "custom":
       return {
-        label: resolve(msg("Custom path", { $context: "provider runtime source" })),
+        label: resolve(msg({ context: "provider runtime source" })`Custom path`),
         detail: resolve(
-          msg("Runs the custom binary path below. {appName} does not update it.", {
-            appName: APP_NAME,
-          }),
+          msg`Runs the custom binary path below. ${{ appName: APP_NAME }} does not update it.`,
         ),
         managed: false,
       };
@@ -168,9 +166,7 @@ export function getProviderRuntimeSourcePresentation(
       return {
         label: resolve(msg("System PATH")),
         detail: resolve(
-          msg("Runs the copy found on the system PATH. {appName} does not update it.", {
-            appName: APP_NAME,
-          }),
+          msg`Runs the copy found on the system PATH. ${{ appName: APP_NAME }} does not update it.`,
         ),
         managed: false,
       };

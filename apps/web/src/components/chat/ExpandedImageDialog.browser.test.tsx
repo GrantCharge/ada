@@ -29,6 +29,7 @@ const escapeStopsThread = compileResolvedKeybindingsConfig([
 function ImagePreviewOpener({ onStop }: { onStop?: () => void }) {
   const [open, setOpen] = useState(false);
   useChatShortcuts({
+    embeddedSurfaceRef: null,
     enabled: onStop !== undefined,
     keybindings: escapeStopsThread,
     scriptKeybindings: [],

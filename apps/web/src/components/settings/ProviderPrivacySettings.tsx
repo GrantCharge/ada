@@ -50,16 +50,14 @@ export function ProviderPrivacySettingsPanel() {
     setPending(providerPrivacy);
     void updateSettings({ providerPrivacy }, { onFailed: () => setPending(null) });
   };
-  const customHint = gt("Custom: some providers differ below.");
+  const customHint = gt`Custom: some providers differ below.`;
 
   return (
     <SettingsPageContainer>
       <SettingsSection {...searchableSetting("provider-privacy")}>
         <SettingsRow
           {...searchableSetting("provider-telemetry")}
-          description={gt(
-            "Usage analytics, error reports and feedback uploads from every provider CLI.",
-          )}
+          description={gt`Usage analytics, error reports and feedback uploads from every provider CLI.`}
           status={telemetry === "custom" ? customHint : undefined}
           control={
             <Switch
@@ -75,15 +73,13 @@ export function ProviderPrivacySettingsPanel() {
                   ),
                 )
               }
-              aria-label={gt("Block provider telemetry")}
+              aria-label={gt`Block provider telemetry`}
             />
           }
         />
         <SettingsRow
           {...searchableSetting("provider-non-essential-traffic")}
-          description={gt(
-            "Also stops update checks and other optional calls. This can break auto-update, cloud features and model lists.",
-          )}
+          description={gt`Also stops update checks and other optional calls. This can break auto-update, cloud features and model lists.`}
           status={network === "custom" ? customHint : undefined}
           control={
             <Switch
@@ -99,16 +95,13 @@ export function ProviderPrivacySettingsPanel() {
                   ),
                 )
               }
-              aria-label={gt("Block non-essential traffic")}
+              aria-label={gt`Block non-essential traffic`}
             />
           }
         />
         <div className="space-y-1.5 px-3 py-3 text-xs text-muted-foreground sm:px-4">
           <p>
-            {gt(
-              "Changes apply to provider processes {app} starts next; running sessions keep their settings.",
-              { app: APP_NAME },
-            )}
+            {gt`Changes apply to provider processes ${{ app: APP_NAME }} starts next; running sessions keep their settings.`}
           </p>
           {statuses.length === 0 ? (
             <p>
@@ -138,7 +131,7 @@ export function ProviderPrivacySettingsPanel() {
           )}
         </div>
       </SettingsSection>
-      <SettingsSection title={gt("By provider")}>
+      <SettingsSection title={gt`By provider`}>
         <p className="px-3 pt-3 text-xs text-muted-foreground sm:px-4">
           <T>A switch that is on blocks that traffic.</T>
         </p>
@@ -202,10 +195,7 @@ function ProviderPrivacyRow({
                     checked={choice[category]}
                     disabled={disabled}
                     onCheckedChange={(checked) => onChange(category, Boolean(checked))}
-                    aria-label={gt("{provider}: {category}", {
-                      provider: entry.name,
-                      category: label,
-                    })}
+                    aria-label={gt`${{ provider: entry.name }}: ${{ category: label }}`}
                   />
                 </label>
               );
@@ -215,7 +205,7 @@ function ProviderPrivacyRow({
         {entry.note ? <p className="text-xs text-muted-foreground">{resolve(entry.note)}</p> : null}
         {entry.account ? (
           <p className="text-xs text-muted-foreground">
-            {gt("Whether your prompts train models is an account setting.")}{" "}
+            {gt`Whether your prompts train models is an account setting.`}{" "}
             <a
               href={entry.account.url}
               target="_blank"

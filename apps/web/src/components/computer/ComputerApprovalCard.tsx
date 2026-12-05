@@ -80,7 +80,7 @@ export function ComputerApprovalCard({
     });
     if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
       const failure = squashAtomCommandFailure(result);
-      setError(failure instanceof Error ? failure.message : gt("Could not answer that step."));
+      setError(failure instanceof Error ? failure.message : gt`Could not answer that step.`);
     }
     setResponding(null);
   };
@@ -97,13 +97,13 @@ export function ComputerApprovalCard({
     <>
       <Button size="xs" variant="outline" disabled={disabled} onClick={() => void decide(false)}>
         {responding === false
-          ? gt("Denying...")
-          : gt("Deny", { $context: "button, refuses a computer step" })}
+          ? gt`Denying...`
+          : gt({ context: "button, refuses a computer step" })`Deny`}
       </Button>
       <Button size="xs" disabled={disabled} onClick={() => void decide(true)}>
         {responding === true
-          ? gt("Approving...")
-          : gt("Approve", { $context: "button, allows a computer step" })}
+          ? gt`Approving...`
+          : gt({ context: "button, allows a computer step" })`Approve`}
       </Button>
     </>
   );
@@ -111,7 +111,7 @@ export function ComputerApprovalCard({
   return (
     <section
       role={announce ? "alert" : "region"}
-      aria-label={gt("Computer use approval")}
+      aria-label={gt`Computer use approval`}
       data-computer-approval-card=""
       className="rounded-xl border border-warning/32 bg-warning-surface p-3 text-xs shadow-xs/5"
     >
@@ -133,14 +133,14 @@ export function ComputerApprovalCard({
       <p className="mt-1 text-muted-foreground">{approval.binding.why}</p>
       <dl className="mt-2 grid gap-1.5">
         {surface.length === 0 ? null : (
-          <Field label={gt("On", { $context: "label for the app a computer step acts on" })}>
+          <Field label={gt({ context: "label for the app a computer step acts on" })`On`}>
             <span className="font-mono">{surface}</span>
           </Field>
         )}
-        <Field label={gt("Goal", { $context: "label for the task goal" })}>
+        <Field label={gt({ context: "label for the task goal" })`Goal`}>
           {approval.binding.goal}
         </Field>
-        <Field label={gt("Asked by")}>
+        <Field label={gt`Asked by`}>
           {approval.binding.requester} · {environmentLabel}
         </Field>
       </dl>

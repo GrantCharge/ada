@@ -177,7 +177,7 @@ describe("searchSettings", () => {
     expect(searchSettings("xyzzy")).toEqual([]);
     const contextualItems: ReadonlyArray<SettingsSearchItem> = [
       { id: "source", title: "Example", to: "/settings/source-control" },
-      { id: "access", title: "Example", to: "/settings/access" },
+      { id: "access", title: "Example", to: "/settings/connections" },
     ];
     for (const query of ["ci", "md", "min", "io", "eyik"]) {
       expect(searchSettings(query, contextualItems), query).toEqual([]);

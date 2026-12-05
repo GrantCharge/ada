@@ -126,6 +126,7 @@ it("closes an open menu when the branch picker shortcut opens and keeps an open 
   function MenuAndBranchPicker() {
     const branchSelectorRef = useRef<BranchToolbarBranchSelectorHandle>(null);
     useChatShortcuts({
+      embeddedSurfaceRef: null,
       enabled: true,
       keybindings: [ctrlShiftG],
       scriptKeybindings: [],

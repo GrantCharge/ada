@@ -130,9 +130,9 @@ function Wizard({
           <AppStep choice={choice} onChoose={setChoice} />
         ) : step === 1 ? (
           <section className="space-y-3">
-            <h3 className="text-sm font-medium">{gt("What can {appName} do?", { appName })}</h3>
+            <h3 className="text-sm font-medium">{gt`What can ${{ appName }} do?`}</h3>
             <RadioGroup
-              aria-label={gt("What can {appName} do?", { appName })}
+              aria-label={gt`What can ${{ appName }} do?`}
               value={access}
               onValueChange={(value) => setPicked(value as AuthMcpClientAccess)}
             >
