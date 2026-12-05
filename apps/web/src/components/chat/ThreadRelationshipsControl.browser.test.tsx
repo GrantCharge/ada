@@ -488,7 +488,7 @@ it("shows the current Fast mode while a child runs and after its shell is omitte
   state.relatedShells = [];
   state.family = { snapshotSequence: 1, threads: [childShell(true)] };
   await screen.rerender(panel());
-  await screen.getByRole("button", { name: /Previous agents/ }).click();
+  await screen.getByRole("button", { name: /Previous subagents/ }).click();
   await userEvent.hover(screen.getByText(title, { exact: true }));
   await expect.element(fast).toBeInTheDocument();
 });
@@ -600,7 +600,7 @@ it("shows a remote subagent's current title and falls back when disconnected", a
   await screen.rerender(panel());
   const renamedRow = screen.getByRole("button", { name: new RegExp(renamed) });
   await expect.element(renamedRow).toBeVisible();
-  await userEvent.hover(screen.getByRole("button", { name: /Previous agents/ }));
+  await userEvent.hover(screen.getByRole("button", { name: /Previous subagents/ }));
   await userEvent.hover(renamedRow);
   await vi.waitFor(() =>
     expect(document.querySelector('[data-slot="tooltip-popup"]')?.textContent).toContain(renamed),
@@ -957,12 +957,12 @@ it("updates the lineage row icon, badge, and hover card when a delegated child s
   expect(activeRow.element().textContent).toContain("G2");
   expect(activeRow.element().querySelector('svg[viewBox="0 0 128 128"] image')).not.toBeNull();
 
-  // Once idle and omitted from the shell, expanding Previous agents loads the family
+  // Once idle and omitted from the shell, expanding Previous subagents loads the family
   // so the row icon, badge, and hover card reflect Antigravity (G2) instead of Claude.
   state.relatedShells = [];
   state.family = { snapshotSequence: 2, threads: [switchedChildShell("completed")] };
   await screen.rerender(panel());
-  await screen.getByRole("button", { name: /Previous agents/ }).click();
+  await screen.getByRole("button", { name: /Previous subagents/ }).click();
   const previousRow = screen.getByRole("button", { name: new RegExp(title) });
   await expect.element(previousRow).toBeVisible();
   expect(previousRow.element().textContent).toContain("G2");

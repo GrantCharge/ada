@@ -374,8 +374,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("ServerEnvironmen
       );
 
       expect(Option.isSome(descriptor)).toBe(true);
-      // Both probes wait on the one stalled read instead of each starting another.
-      expect(stalledReads).toBe(1);
+      // The descriptor is the clients' liveness probe, so it never waits on the secret store.
+      expect(stalledReads).toBe(0);
     }),
   );
 });

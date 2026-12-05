@@ -1153,17 +1153,19 @@ describe("sidebar settled pagination", () => {
       exact: true,
     });
     const moreButton = screen.getByRole("button", { name: /^Show \d+ more$/ });
+    // Ada's settled shelf opens at the sidebar preview count, then grows a page of 25 at a time.
+    const firstPage = DEFAULT_CLIENT_SETTINGS.sidebarThreadPreviewCount;
 
     await expect.element(moreButton).toBeInTheDocument();
-    expect(settledRows()).toBe(10);
+    expect(settledRows()).toBe(firstPage);
 
     failing = true;
     await act(() => (moreButton.element() as HTMLButtonElement).click());
     await expect.element(retryButton).toBeInTheDocument();
-    expect(settledRows()).toBe(10);
+    expect(settledRows()).toBe(firstPage);
     await act(() => (retryButton.element() as HTMLButtonElement).click());
     await expect.element(moreButton).toBeInTheDocument();
-    expect(settledRows()).toBe(35);
+    expect(settledRows()).toBe(firstPage + 25);
   });
 });
 
