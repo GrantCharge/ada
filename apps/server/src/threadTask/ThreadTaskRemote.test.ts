@@ -21,6 +21,7 @@ import {
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as PubSub from "effect/PubSub";
 import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
@@ -62,7 +63,7 @@ const environmentLayer = () => {
   const database = Sqlite.layerMemory;
   const runtime = Layer.mergeAll(
     database,
-    projectionLayer.pipe(Layer.provide(database)),
+    projectionLayer.pipe(Layer.provide(Layer.merge(database, NodeCrypto.layer))),
     ProviderReplayHarness.layerWithRegistry(
       { name: "thread-task-remote" },
       ProviderAdapterRegistry.layerFromAdapters([adapter]),

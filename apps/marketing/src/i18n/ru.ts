@@ -5,8 +5,9 @@ export const ru: Messages = {
   layout: {
     defaultTitle: APP_NAME,
     defaultDescription: `${APP_NAME}. Открытый пульт управления ИИ-агентами для программирования.`,
-    socialImageAlt: `${APP_NAME}: открытый пульт управления ИИ-агентами для программирования. Claude Code, Codex, Cursor, OpenCode, Grok и Antigravity.`,
+    socialImageAlt: `${APP_NAME}: открытый пульт управления ИИ-агентами для программирования. Claude Code, Codex, Cursor, OpenCode, Grok Build и Antigravity.`,
     homeLabel: `Главная страница ${APP_NAME}`,
+    docs: "Документация",
     download: "Скачать",
     starsLabel: `Поставить звезду ${APP_NAME} на GitHub, звёзд: {stars}`,
     githubStars: "{stars} звёзд на GitHub",
@@ -18,7 +19,7 @@ export const ru: Messages = {
     description: `${APP_NAME}. Открытый пульт управления ИИ-агентами для программирования.`,
     heroTitle: [APP_SLOGAN],
     heroSub:
-      "Управляйте Claude Code, Codex, Antigravity, OpenCode, Cursor и Grok из одного окна. Пользуйтесь своей подпиской. Форкайте всё целиком.",
+      "Управляйте Claude Code, Codex, Antigravity, OpenCode и Grok Build из одного окна. Пользуйтесь своей подпиской. Форкайте всё целиком.",
     downloadForMac: "Скачать для macOS",
     downloadForWindows: "Скачать для Windows",
     downloadForLinux: "Скачать для Linux",
@@ -27,7 +28,7 @@ export const ru: Messages = {
     sourceLink: "Украдите наш код (легально)",
     screenshotAlt: `${APP_NAME} запускает субагентов Claude, Codex, Muse и Gemini в одном треде`,
     harnessTitle: "Со своей подпиской",
-    harnessBody: `${APP_NAME} не перепродаёт токены. Подключайте Claude Code, Codex, Antigravity, OpenCode, Cursor или Grok с учётными данными, которые у вас уже есть. Мы управляем агентами, тариф остаётся вашим.`,
+    harnessBody: `${APP_NAME} не перепродаёт токены. Подключайте Claude Code, Codex, Antigravity, OpenCode, Cursor или Grok Build с учётными данными, которые у вас уже есть. Мы управляем агентами, тариф остаётся вашим.`,
     googleSignIn: "Вход через Google",
     harnessPoints: [
       "Никакой перепродажи ключей. Никаких лимитов.",

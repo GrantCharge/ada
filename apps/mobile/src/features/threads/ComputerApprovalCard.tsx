@@ -75,7 +75,7 @@ export function ComputerApprovalCard(props: ComputerApprovalCardProps) {
     });
     if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
       const failure = squashAtomCommandFailure(result);
-      setError(failure instanceof Error ? failure.message : gt("Could not answer that step."));
+      setError(failure instanceof Error ? failure.message : gt`Could not answer that step.`);
     }
     setResponding(null);
   };
@@ -115,24 +115,24 @@ export function ComputerApprovalCard(props: ComputerApprovalCardProps) {
       <View className="gap-2">
         {surface.length === 0 ? null : (
           <Field
-            label={gt("On", {
-              $context: "label for where a computer step happens, such as the app and window",
-            })}
+            label={gt({
+              context: "label for where a computer step happens, such as the app and window",
+            })`On`}
           >
             <Text className="font-mono text-xs text-foreground">{surface}</Text>
           </Field>
         )}
-        <Field label={gt("Goal")}>
+        <Field label={gt`Goal`}>
           <Text className="font-sans text-sm text-foreground">{approval.binding.goal}</Text>
         </Field>
-        <Field label={gt("Asked by")}>
+        <Field label={gt`Asked by`}>
           <Text className="font-sans text-sm text-foreground">
             {approval.binding.requester} · {props.environmentLabel}
           </Text>
         </Field>
       </View>
       {typedText === null ? null : (
-        <Field label={gt("Will type")}>
+        <Field label={gt`Will type`}>
           <ScrollView
             className="mt-1 rounded-xl border border-border/60 bg-subtle"
             contentContainerClassName="p-3"
@@ -148,7 +148,7 @@ export function ComputerApprovalCard(props: ComputerApprovalCardProps) {
       <View className="mt-1 flex-row items-center gap-2">
         <View className="flex-1">
           <Button
-            label={responding === false ? gt("Denying…") : gt("Deny")}
+            label={responding === false ? gt`Denying…` : gt`Deny`}
             tone="danger"
             fullWidth
             disabled={disabled}
@@ -157,7 +157,7 @@ export function ComputerApprovalCard(props: ComputerApprovalCardProps) {
         </View>
         <View className="flex-1">
           <Button
-            label={responding === true ? gt("Approving…") : gt("Approve")}
+            label={responding === true ? gt`Approving…` : gt`Approve`}
             tone="primary"
             fullWidth
             disabled={disabled}

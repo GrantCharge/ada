@@ -71,7 +71,7 @@ function hostAbility(
       ok: true,
     };
   }
-  return { text: resolve(msg("Ready", { $context: "computer host status" })), ok: true };
+  return { text: resolve(msg({ context: "computer host status" })`Ready`), ok: true };
 }
 
 /**
@@ -100,15 +100,13 @@ function AgentComputerUseSetting() {
       {...searchableSetting("agent-computer-use")}
       description={
         isProjectScope
-          ? gt(
-              "Allow agents in this project to use a connected computer. Applies when the agent session next starts.",
-            )
-          : gt("Allow agents to use a connected computer. Projects can override it.")
+          ? gt`Allow agents in this project to use a connected computer. Applies when the agent session next starts.`
+          : gt`Allow agents to use a connected computer. Projects can override it.`
       }
       resetAction={
         settings.enableAgentComputerUse !== DEFAULT_SERVER_SETTINGS.enableAgentComputerUse ? (
           <SettingResetButton
-            ariaLabel={gt("Reset agent computer use to default")}
+            ariaLabel={gt`Reset agent computer use to default`}
             onClick={() =>
               updateSettings({
                 enableAgentComputerUse: DEFAULT_SERVER_SETTINGS.enableAgentComputerUse,
@@ -120,7 +118,7 @@ function AgentComputerUseSetting() {
       control={
         <ScopedSwitch
           settingKeys={["enableAgentComputerUse"]}
-          aria-label={gt("Agent computer use")}
+          aria-label={gt`Agent computer use`}
           checked={settings.enableAgentComputerUse}
           onCheckedChange={(enabled) => updateSettings({ enableAgentComputerUse: enabled })}
         />
@@ -138,23 +136,19 @@ function ApprovalsSetting() {
   const asking = settings.computerApprovals === "ask";
   const isProjectScope = scope.kind === "project" || scope.kind === "checkout";
   const behavior = asking
-    ? gt(
-        "A step that types, sends, buys or deletes waits for your tap, bound to that exact action. Fixed controls do not ask.",
-      )
-    : gt(
-        "Steps run as soon as the agent asks. Every consequential step is still in the activity log, and Stop still ends a task from anywhere.",
-      );
+    ? gt`A step that types, sends, buys or deletes waits for your tap, bound to that exact action. Fixed controls do not ask.`
+    : gt`Steps run as soon as the agent asks. Every consequential step is still in the activity log, and Stop still ends a task from anywhere.`;
 
   return (
     <SettingsRow
       serverScoped
       settingKeys={["computerApprovals"]}
       {...searchableSetting("computer-approvals")}
-      title={gt("Ask before consequential actions")}
+      title={gt`Ask before consequential actions`}
       description={
         isProjectScope
-          ? gt("{behavior} Applies from the next step, in this project.", { behavior })
-          : gt("{behavior} Projects can override it.", { behavior })
+          ? gt`${{ behavior }} Applies from the next step, in this project.`
+          : gt`${{ behavior }} Projects can override it.`
       }
       status={
         asking ? null : (
@@ -167,7 +161,7 @@ function ApprovalsSetting() {
       control={
         <ScopedSwitch
           settingKeys={["computerApprovals"]}
-          aria-label={gt("Ask before consequential actions")}
+          aria-label={gt`Ask before consequential actions`}
           checked={asking}
           onCheckedChange={(ask) => updateSettings({ computerApprovals: ask ? "ask" : "skip" })}
         />
@@ -186,7 +180,7 @@ function HostRow({
   const gt = useGT();
   const m = useMessages();
   const ability = hostAbility(host, m);
-  const controls = host.controls.length === 0 ? gt("no fixed controls") : host.controls.join(", ");
+  const controls = host.controls.length === 0 ? gt`no fixed controls` : host.controls.join(", ");
   return (
     <SettingsRow
       title={host.name}
@@ -222,15 +216,13 @@ function ComputersSection() {
   const hosts = useComputerHosts().filter((entry) => selected.has(entry.environmentId));
 
   return (
-    <SettingsSection id="computer-use-computers" title={gt("Computers")}>
+    <SettingsSection id="computer-use-computers" title={gt`Computers`}>
       <SettingsRow
         {...searchableSetting("computer-hosts")}
-        title={gt("Connected computers")}
+        title={gt`Connected computers`}
         description={
           hosts.length === 0
-            ? gt(
-                "None. Open Ada on the computer you want to use and allow this environment there; a computer is available only while Ada is open on it.",
-              )
+            ? gt`None. Open Ada on the computer you want to use and allow this environment there; a computer is available only while Ada is open on it.`
             : undefined
         }
         control={
@@ -249,11 +241,8 @@ function ComputersSection() {
         />
       ))}
       <SettingsRow
-        title={gt("Limits")}
-        description={gt(
-          "{steps} steps and {working} of working time per task, one task per computer. A tap waits {approval}; waiting for a tap or for the agent does not count as working time.",
-          { steps: COMPUTER_LIMITS.maxSteps, working: workingLimit, approval: approvalLimit },
-        )}
+        title={gt`Limits`}
+        description={gt`${{ steps: COMPUTER_LIMITS.maxSteps }} steps and ${{ working: workingLimit }} of working time per task, one task per computer. A tap waits ${{ approval: approvalLimit }}; waiting for a tap or for the agent does not count as working time.`}
       />
       {isElectron ? (
         <ComputerPermissionRows environmentId={environment?.environmentId ?? null} />
@@ -304,7 +293,7 @@ function GrounderForm({
     await updateSettings(patch, {
       onSaved: () => {
         setDraft(null);
-        setMessage(gt("Saved. Applies from the next step."));
+        setMessage(gt`Saved. Applies from the next step.`);
       },
       onFailed: () => setMessage(null),
     });
@@ -327,7 +316,7 @@ function GrounderForm({
   );
 
   return (
-    <SettingsSection id="computer-use-grounder" title={gt("Decision endpoint")}>
+    <SettingsSection id="computer-use-grounder" title={gt`Decision endpoint`}>
       <form
         className="grid gap-4 px-4 py-4 sm:px-5"
         onSubmit={(event) => {
@@ -460,7 +449,7 @@ function GrounderForm({
             <span className="text-xs text-muted-foreground">{message}</span>
           )}
           <Button type="submit" size="sm" disabled={saving || draft === null}>
-            {saving ? gt("Saving...") : gt("Save", { $context: "button, saves the endpoint" })}
+            {saving ? gt`Saving...` : gt({ context: "button, saves the endpoint" })`Save`}
           </Button>
         </div>
       </form>
@@ -473,7 +462,7 @@ function GrounderSection() {
   const environment = useSoleEnvironment();
   if (environment === null) {
     return (
-      <SettingsSection id="computer-use-grounder" title={gt("Decision endpoint")}>
+      <SettingsSection id="computer-use-grounder" title={gt`Decision endpoint`}>
         <p className="px-3 py-2 text-xs text-muted-foreground sm:px-4">
           <T>
             Select one environment above to set the endpoint that answers a click computer use
@@ -485,7 +474,7 @@ function GrounderSection() {
   }
   if (environment.serverConfig?.environment.capabilities.computerUse !== true) {
     return (
-      <SettingsSection id="computer-use-grounder" title={gt("Decision endpoint")}>
+      <SettingsSection id="computer-use-grounder" title={gt`Decision endpoint`}>
         <p className="px-3 py-2 text-xs text-muted-foreground sm:px-4">
           <T>
             This environment's server does not offer computer use yet. Update it to configure a
@@ -552,7 +541,7 @@ function AuditSection() {
         <Button
           variant="ghost-muted"
           size="icon-micro"
-          aria-label={gt("Refresh activity")}
+          aria-label={gt`Refresh activity`}
           onClick={query.refresh}
         >
           <RefreshCwIcon />
@@ -563,8 +552,8 @@ function AuditSection() {
       ) : lines.length === 0 ? (
         <p className="px-3 pb-3 text-xs text-muted-foreground sm:px-4">
           {supported
-            ? gt("Nothing yet.")
-            : gt("Select one environment above to read what computer use did there.")}
+            ? gt`Nothing yet.`
+            : gt`Select one environment above to read what computer use did there.`}
         </p>
       ) : (
         <div className="max-h-80 overflow-auto border-t border-border/50">
@@ -598,7 +587,7 @@ export function ComputerUseSettingsPanel() {
           important.
         </T>
       </p>
-      <SettingsSection id="computer-use-agents" title={gt("Agent access")}>
+      <SettingsSection id="computer-use-agents" title={gt`Agent access`}>
         <AgentComputerUseSetting />
         <ApprovalsSetting />
       </SettingsSection>

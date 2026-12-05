@@ -36,9 +36,7 @@ export function npmReleaseFailureMessage(
   return isServerNpmReleaseError(error)
     ? error.message
     : resolve(
-        msg("Could not check {app} releases from this environment. Check its connection.", {
-          app: APP_NAME,
-        }),
+        msg`Could not check ${{ app: APP_NAME }} releases from this environment. Check its connection.`,
       );
 }
 

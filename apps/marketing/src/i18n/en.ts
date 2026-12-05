@@ -5,9 +5,10 @@ import { APP_FULL_NAME, APP_NAME, APP_SLOGAN } from "@t3tools/shared/branding";
 export const en = {
   layout: {
     defaultTitle: APP_NAME,
-    defaultDescription: `${APP_NAME} (${APP_FULL_NAME}) is an open-source desktop app for coding agents. Bring your own Claude Code, Codex, Cursor, OpenCode, Grok, or Antigravity subscription. ${APP_SLOGAN}`,
-    socialImageAlt: `${APP_NAME}: ${APP_SLOGAN} With Claude Code, Codex, Cursor, OpenCode, Grok and Antigravity.`,
+    defaultDescription: `${APP_NAME} (${APP_FULL_NAME}) is an open-source desktop app for coding agents. Bring your own Claude Code, Codex, Cursor, OpenCode, Grok Build, or Antigravity subscription. ${APP_SLOGAN}`,
+    socialImageAlt: `${APP_NAME}: ${APP_SLOGAN} With Claude Code, Codex, Cursor, OpenCode, Grok Build and Antigravity.`,
     homeLabel: `${APP_NAME} home`,
+    docs: "Docs",
     download: "Download",
     starsLabel: `Star ${APP_NAME} on GitHub, {stars} stars`,
     githubStars: "{stars} GitHub stars",
@@ -16,10 +17,10 @@ export const en = {
   },
   home: {
     title: `${APP_NAME} | ${APP_SLOGAN}`,
-    description: `${APP_NAME} (${APP_FULL_NAME}) is an open-source desktop app for coding agents. Bring your own Claude Code, Codex, Cursor, OpenCode, Grok, or Antigravity subscription. ${APP_SLOGAN}`,
+    description: `${APP_NAME} (${APP_FULL_NAME}) is an open-source desktop app for coding agents. Bring your own Claude Code, Codex, Cursor, OpenCode, Grok Build, or Antigravity subscription. ${APP_SLOGAN}`,
     heroTitle: [APP_SLOGAN],
     heroSub:
-      "An open-source desktop app for coding agents. Run Claude Code, Codex, Antigravity, OpenCode, Cursor, and Grok side by side with the subscriptions you already pay for.",
+      "An open-source desktop app for coding agents. Run Claude Code, Codex, Antigravity, OpenCode, Cursor, and Grok Build side by side with the subscriptions you already pay for.",
     downloadForMac: "Download for macOS",
     downloadForWindows: "Download for Windows",
     downloadForLinux: "Download for Linux",
@@ -28,7 +29,7 @@ export const en = {
     sourceLink: "Steal our code (legally)",
     screenshotAlt: `${APP_NAME} running Claude, Codex, Muse, and Gemini subagents in one thread`,
     harnessTitle: "Bring your own sub",
-    harnessBody: `${APP_NAME} doesn't resell tokens. Plug in Claude Code, Codex, Antigravity, OpenCode, Cursor, or Grok with the credentials you already have. We orchestrate them, you keep your plan.`,
+    harnessBody: `${APP_NAME} doesn't resell tokens. Plug in Claude Code, Codex, Antigravity, OpenCode, Cursor, or Grok Build with the credentials you already have. We orchestrate them, you keep your plan.`,
     googleSignIn: "Google sign-in",
     harnessPoints: [
       "No keys resold. No quota caps.",

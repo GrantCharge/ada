@@ -5,8 +5,9 @@ export const ptBR: Messages = {
   layout: {
     defaultTitle: APP_NAME,
     defaultDescription: `${APP_NAME}. O painel de controle open source para agentes de programação.`,
-    socialImageAlt: `${APP_NAME}: o painel de controle open source para agentes de programação, com Claude Code, Codex, Cursor, OpenCode, Grok e Antigravity.`,
+    socialImageAlt: `${APP_NAME}: o painel de controle open source para agentes de programação, com Claude Code, Codex, Cursor, OpenCode, Grok Build e Antigravity.`,
     homeLabel: `Página inicial do ${APP_NAME}`,
+    docs: "Docs",
     download: "Baixar",
     starsLabel: `Dê uma estrela ao ${APP_NAME} no GitHub, {stars} estrelas`,
     githubStars: "{stars} estrelas no GitHub",
@@ -18,7 +19,7 @@ export const ptBR: Messages = {
     description: `${APP_NAME}. O painel de controle open source para agentes de programação.`,
     heroTitle: [APP_SLOGAN],
     heroSub:
-      "Orquestre Claude Code, Codex, Antigravity, OpenCode, Cursor e Grok em um só lugar. Use a sua própria assinatura. Faça um fork do projeto inteiro.",
+      "Orquestre Claude Code, Codex, Antigravity, OpenCode, Grok Build em um só lugar. Use a sua própria assinatura. Faça um fork do projeto inteiro.",
     downloadForMac: "Baixar para macOS",
     downloadForWindows: "Baixar para Windows",
     downloadForLinux: "Baixar para Linux",
@@ -27,7 +28,7 @@ export const ptBR: Messages = {
     sourceLink: "Roube nosso código (legalmente)",
     screenshotAlt: `${APP_NAME} executando subagentes do Claude, Codex, Muse e Gemini em uma mesma thread`,
     harnessTitle: "Traga sua própria assinatura",
-    harnessBody: `O ${APP_NAME} não revende tokens. Conecte Claude Code, Codex, Antigravity, OpenCode, Cursor ou Grok com as credenciais que você já tem. Nós orquestramos, você mantém seu plano.`,
+    harnessBody: `O ${APP_NAME} não revende tokens. Conecte Claude Code, Codex, Antigravity, OpenCode, Cursor ou Grok Build com as credenciais que você já tem. Nós orquestramos, você mantém seu plano.`,
     googleSignIn: "Login com Google",
     harnessPoints: [
       "Sem revenda de chaves. Sem limite de cota.",

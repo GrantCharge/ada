@@ -5,8 +5,9 @@ export const ja: Messages = {
   layout: {
     defaultTitle: APP_NAME,
     defaultDescription: `${APP_NAME}。コーディングエージェントのためのオープンソースのコントロールプレーン。`,
-    socialImageAlt: `${APP_NAME}：コーディングエージェントのためのオープンソースのコントロールプレーン。Claude Code、Codex、Cursor、OpenCode、Grok、Antigravity に対応。`,
+    socialImageAlt: `${APP_NAME}：コーディングエージェントのためのオープンソースのコントロールプレーン。Claude Code、Codex、Cursor、OpenCode、Grok Build、Antigravity に対応。`,
     homeLabel: `${APP_NAME} ホーム`,
+    docs: "ドキュメント",
     download: "ダウンロード",
     starsLabel: `GitHub で ${APP_NAME} にスターを付ける（{stars} スター）`,
     githubStars: "GitHub スター {stars}",
@@ -18,7 +19,7 @@ export const ja: Messages = {
     description: `${APP_NAME}。コーディングエージェントのためのオープンソースのコントロールプレーン。`,
     heroTitle: [APP_SLOGAN],
     heroSub:
-      "Claude Code、Codex、Antigravity、OpenCode、Cursor、Grok をひとつの画面からオーケストレーション。サブスクリプションは手持ちのものをそのまま。まるごとフォークも自由です。",
+      "Claude Code、Codex、Antigravity、OpenCode、Grok Build をひとつの画面からオーケストレーション。サブスクリプションは手持ちのものをそのまま。まるごとフォークも自由です。",
     downloadForMac: "macOS 版をダウンロード",
     downloadForWindows: "Windows 版をダウンロード",
     downloadForLinux: "Linux 版をダウンロード",
@@ -27,7 +28,7 @@ export const ja: Messages = {
     sourceLink: "コードを盗もう（合法的に）",
     screenshotAlt: `ひとつのスレッドで Claude、Codex、Muse、Gemini のサブエージェントを動かす ${APP_NAME}`,
     harnessTitle: "サブスクは持ち込みで",
-    harnessBody: `${APP_NAME} はトークンを転売しません。Claude Code、Codex、Antigravity、OpenCode、Cursor、Grok を、すでに持っている認証情報でつなぐだけ。オーケストレーションは私たちに任せて、プランは今のままで。`,
+    harnessBody: `${APP_NAME} はトークンを転売しません。Claude Code、Codex、Antigravity、OpenCode、Cursor、Grok Build を、すでに持っている認証情報でつなぐだけ。オーケストレーションは私たちに任せて、プランは今のままで。`,
     googleSignIn: "Google でサインイン",
     harnessPoints: [
       "キーの再販なし。使用量の上限なし。",

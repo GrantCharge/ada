@@ -17,13 +17,18 @@ const { Children, mocks } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("gt-react-native", () => ({
-  msg: (message: string) => message,
-  T: Children,
-  Var: Children,
-  useGT: () => (message: string) => message,
-  useMessages: () => (message: string) => message,
-}));
+vi.mock("gt-react-native", async (importOriginal) => {
+  const gt = await importOriginal<typeof import("gt-react-native")>();
+  // The testing entry renders the English source with no provider, for every msg form.
+  const sourceGT = await gt.getGT();
+  return {
+    ...gt,
+    T: Children,
+    Var: Children,
+    useGT: () => sourceGT,
+    useMessages: () => gt.mFallback,
+  };
+});
 vi.mock("./components/AgentGatewaySection", () => ({ AgentGatewaySection: () => null }));
 vi.mock("./components/IssueTrackerSection", () => ({ IssueTrackerSection: () => null }));
 vi.mock("./components/SourceControlProvidersSection", () => ({

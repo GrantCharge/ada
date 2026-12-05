@@ -43,8 +43,10 @@ export function useStartTriage() {
     toastManager.add(
       stackedThreadToast({
         type: "error",
-        title: "Could not start triage",
-        description: `${description} Instead, open a terminal on that machine and ${TRIAGE_CLI_GUIDANCE}.`,
+        title: m(msg("Could not start triage")),
+        description: m(
+          msg`${{ description }} Instead, open a terminal on that machine and ${{ guidance: TRIAGE_CLI_GUIDANCE }}.`,
+        ),
         timeout: 0,
       }),
     );
@@ -70,7 +72,7 @@ export function useStartTriage() {
     // A null result means the user went elsewhere; only a throw is a failure.
     await handleNewThread(scopeProjectRef(project.value.environmentId, project.value.id), {
       prompt: prepared.value.prompt,
-    }).catch(() => fail(`${APP_NAME} could not open a new thread.`));
+    }).catch(() => fail(m(msg`${{ appName: APP_NAME }} could not open a new thread.`)));
   };
 
   return async (environmentId: EnvironmentId) => {

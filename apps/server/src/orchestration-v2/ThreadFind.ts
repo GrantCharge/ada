@@ -14,6 +14,7 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import * as SqlClient from "effect/sql/SqlClient";
+import { JAVASCRIPT_TRIM_WHITESPACE } from "./deferredCommandMessage.ts";
 import {
   ProjectionStoreReadError,
   ProjectionStoreThreadNotFoundError,
@@ -325,7 +326,7 @@ export const makeThreadFind = Effect.fn("makeThreadFind")(function* (
           COALESCE(json_extract(payload_json, '$.messageId'), turn_item_id) AS entry_id,
           json_extract(payload_json, '$.runId') AS run_id,
           json_extract(payload_json, '$.type') AS item_type,
-          json_extract(payload_json, '$.text') = '' AS empty_text
+          trim(json_extract(payload_json, '$.text'), ${JAVASCRIPT_TRIM_WHITESPACE}) = '' AS empty_text
         FROM orchestration_v2_projection_turn_items
         WHERE turn_item_id IN (SELECT value FROM json_each(${yield* encodeStrings(batch)}))
       `;

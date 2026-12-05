@@ -32,7 +32,7 @@ export function ThreadComputerApprovals({
         <ComputerApprovalCard
           key={approval.id}
           environmentId={threadRef.environmentId}
-          environmentLabel={environment?.label ?? gt("This computer")}
+          environmentLabel={environment?.label ?? gt`This computer`}
           approval={approval}
           announce={index === 0}
         />

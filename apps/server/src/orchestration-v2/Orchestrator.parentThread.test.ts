@@ -67,7 +67,7 @@ const carriedToOtherEnvironments = (commandId: string) =>
   );
 const testLayer = Layer.mergeAll(
   database,
-  projectionLayer.pipe(Layer.provide(database)),
+  projectionLayer.pipe(Layer.provide(Layer.merge(database, NodeCrypto.layer))),
   EffectOutbox.layer.pipe(Layer.provide(database)),
   ProviderReplayHarness.layerWithRegistry(
     { name: "parent-thread" },

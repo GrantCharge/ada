@@ -69,7 +69,7 @@ export function getProviderSummary(
   }
   if (!provider.enabled || provider.status === "disabled") {
     return {
-      headline: resolve(msg("Disabled", { $context: "provider status" })),
+      headline: resolve(msg({ context: "provider status" })`Disabled`),
       detail:
         provider.message ??
         `This provider is installed but disabled for new sessions in ${APP_NAME}.`,
@@ -77,7 +77,7 @@ export function getProviderSummary(
   }
   if (!provider.installed) {
     return {
-      headline: resolve(msg("Not found", { $context: "provider status, CLI is missing" })),
+      headline: resolve(msg({ context: "provider status, CLI is missing" })`Not found`),
       detail: provider.message ?? resolve(msg("CLI not detected on PATH.")),
     };
   }
@@ -85,7 +85,7 @@ export function getProviderSummary(
     const authLabel = providerAuthLabel(provider.auth, resolve);
     return {
       headline: authLabel
-        ? resolve(msg("Not authenticated · {method}", { method: authLabel }))
+        ? resolve(msg`Not authenticated · ${{ method: authLabel }}`)
         : resolve(msg("Not authenticated")),
       detail: provider.message ?? null,
     };
@@ -96,7 +96,7 @@ export function getProviderSummary(
       : undefined;
     return {
       headline: credential
-        ? resolve(msg("Installed · {method} not checked", { method: credential }))
+        ? resolve(msg`Installed · ${{ method: credential }} not checked`)
         : resolve(msg("Installed · Sign-in not checked")),
       detail: provider.message ?? null,
     };
@@ -111,7 +111,7 @@ export function getProviderSummary(
   }
   if (provider.status === "error") {
     return {
-      headline: resolve(msg("Unavailable", { $context: "provider status" })),
+      headline: resolve(msg({ context: "provider status" })`Unavailable`),
       detail: provider.message ?? resolve(msg("The provider failed its startup checks.")),
     };
   }
@@ -119,13 +119,13 @@ export function getProviderSummary(
     const authLabel = providerAuthLabel(provider.auth, resolve);
     return {
       headline: authLabel
-        ? resolve(msg("Authenticated · {method}", { method: authLabel }))
+        ? resolve(msg`Authenticated · ${{ method: authLabel }}`)
         : resolve(msg("Authenticated")),
       detail: provider.message ?? null,
     };
   }
   return {
-    headline: resolve(msg("Available", { $context: "provider status" })),
+    headline: resolve(msg({ context: "provider status" })`Available`),
     detail: provider.message ?? null,
   };
 }
@@ -148,19 +148,17 @@ export function getProviderRuntimeSourcePresentation(
   switch (source) {
     case "managed":
       return {
-        label: resolve(msg("Managed by {appName}", { appName: APP_NAME })),
+        label: resolve(msg`Managed by ${{ appName: APP_NAME }}`),
         detail: resolve(
-          msg("{appName} installed this runtime and checks it for updates.", { appName: APP_NAME }),
+          msg`${{ appName: APP_NAME }} installed this runtime and checks it for updates.`,
         ),
         managed: true,
       };
     case "custom":
       return {
-        label: resolve(msg("Custom path", { $context: "provider runtime source" })),
+        label: resolve(msg({ context: "provider runtime source" })`Custom path`),
         detail: resolve(
-          msg("Runs the custom binary path below. {appName} does not update it.", {
-            appName: APP_NAME,
-          }),
+          msg`Runs the custom binary path below. ${{ appName: APP_NAME }} does not update it.`,
         ),
         managed: false,
       };
@@ -168,9 +166,7 @@ export function getProviderRuntimeSourcePresentation(
       return {
         label: resolve(msg("System PATH")),
         detail: resolve(
-          msg("Runs the copy found on the system PATH. {appName} does not update it.", {
-            appName: APP_NAME,
-          }),
+          msg`Runs the copy found on the system PATH. ${{ appName: APP_NAME }} does not update it.`,
         ),
         managed: false,
       };
@@ -216,7 +212,7 @@ export function getProviderVersionAdvisoryPresentation(
       detail:
         compatibility.message ??
         (recommendation
-          ? resolve(msg("Use {version} for full support.", { version: recommendation }))
+          ? resolve(msg`Use ${{ version: recommendation }} for full support.`)
           : resolve(msg("Update for full support."))),
       updateCommand:
         targetVersion || latestIsIncompatible || isAlreadyLatest
@@ -243,10 +239,30 @@ export function getProviderVersionAdvisoryPresentation(
     detail:
       advisory.message ??
       (versionLabel
-        ? resolve(msg("Update available: install {version}.", { version: versionLabel }))
+        ? resolve(msg`Update available: install ${{ version: versionLabel }}.`)
         : resolve(msg("Update available: install the latest provider version."))),
     updateCommand: advisory.updateCommand,
     emphasis: "normal" as const,
     targetVersion: null,
   };
+}
+
+// npm can install a launcher without its platform package; the launcher then reports this.
+const MISSING_PLATFORM_PACKAGE = "Missing optional dependency";
+
+export function getProviderReinstallCommand(provider: ServerProvider | undefined) {
+  const advisory = provider?.versionAdvisory;
+  if (
+    !provider?.installed ||
+    provider.status !== "error" ||
+    provider.version ||
+    !provider.message?.includes(MISSING_PLATFORM_PACKAGE) ||
+    provider.compatibilityAdvisory?.latestVersionStatus === "broken" ||
+    provider.compatibilityAdvisory?.latestVersionStatus === "unsupported" ||
+    advisory?.canUpdate !== true ||
+    !advisory.updateCommand
+  ) {
+    return null;
+  }
+  return advisory.updateCommand;
 }

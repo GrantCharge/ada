@@ -3,6 +3,7 @@
 The Welcome page runs on a fresh local installation to help you verify an agent, optionally import existing projects and conversations, and connect the mobile app. Only one ready agent is required to start.
 
 - Reopen it anytime from **Settings → About → Welcome page → Open**.
+- To import more projects later, open **Settings → Projects → Import projects and their threads**. It scans the environment shown there and opens the full project list; pick another environment in Settings to import from it.
 - A hosted web app skips this page. With no computer connected, it asks you to add one with a pairing link. The computer must be reachable from that browser at an HTTPS address, such as its [Tailscale HTTPS](./remote-access.md#tailscale-https) address. Add more computers later in **Settings → Environments**.
 
 ## Agents

@@ -5,8 +5,9 @@ export const es: Messages = {
   layout: {
     defaultTitle: APP_NAME,
     defaultDescription: `${APP_NAME}. El panel de control de código abierto para agentes de programación.`,
-    socialImageAlt: `${APP_NAME}: el panel de control de código abierto para agentes de programación, con Claude Code, Codex, Cursor, OpenCode, Grok y Antigravity.`,
+    socialImageAlt: `${APP_NAME}: el panel de control de código abierto para agentes de programación, con Claude Code, Codex, Cursor, OpenCode, Grok Build y Antigravity.`,
     homeLabel: `Inicio de ${APP_NAME}`,
+    docs: "Docs",
     download: "Descargar",
     starsLabel: `Dale una estrella a ${APP_NAME} en GitHub, {stars} estrellas`,
     githubStars: "{stars} estrellas en GitHub",
@@ -18,7 +19,7 @@ export const es: Messages = {
     description: `${APP_NAME}. El panel de control de código abierto para agentes de programación.`,
     heroTitle: [APP_SLOGAN],
     heroSub:
-      "Orquesta Claude Code, Codex, Antigravity, OpenCode, Cursor y Grok desde un solo lugar. Usa tu propia suscripción. Haz un fork del proyecto entero.",
+      "Orquesta Claude Code, Codex, Antigravity, OpenCode, Grok Build desde un solo lugar. Usa tu propia suscripción. Haz un fork del proyecto entero.",
     downloadForMac: "Descargar para macOS",
     downloadForWindows: "Descargar para Windows",
     downloadForLinux: "Descargar para Linux",
@@ -27,7 +28,7 @@ export const es: Messages = {
     sourceLink: "Roba nuestro código (legalmente)",
     screenshotAlt: `${APP_NAME} ejecutando subagentes de Claude, Codex, Muse y Gemini en un mismo hilo`,
     harnessTitle: "Trae tu propia suscripción",
-    harnessBody: `${APP_NAME} no revende tokens. Conecta Claude Code, Codex, Antigravity, OpenCode, Cursor o Grok con las credenciales que ya tienes. Nosotros los orquestamos, tú conservas tu plan.`,
+    harnessBody: `${APP_NAME} no revende tokens. Conecta Claude Code, Codex, Antigravity, OpenCode, Cursor o Grok Build con las credenciales que ya tienes. Nosotros los orquestamos, tú conservas tu plan.`,
     googleSignIn: "Inicio de sesión con Google",
     harnessPoints: [
       "Sin venta de claves. Sin límites de cuota.",

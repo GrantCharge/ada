@@ -1,5 +1,5 @@
 import type { ModelSelection, ProviderDriverKind } from "@t3tools/contracts";
-import { useMessages } from "gt-react-native";
+import { useGT, useMessages } from "gt-react-native";
 import {
   buildTraitsTriggerDisplay,
   getPromptControlledTraits,
@@ -27,6 +27,7 @@ export function ComposerModelControl(props: {
   readonly onPress: () => void;
 }) {
   const m = useMessages();
+  const gt = useGT();
   const descriptors = resolveProviderOptionDescriptors({
     capabilities: props.modelOption?.capabilities,
     selections: props.selection?.options,
@@ -45,7 +46,7 @@ export function ComposerModelControl(props: {
       ).label
     : "";
   const badge = props.modelOption?.providerBadge;
-  const modelLabel = props.modelOption?.label ?? props.selection?.model ?? "Choose model";
+  const modelLabel = props.modelOption?.label ?? props.selection?.model ?? gt`Choose model`;
   const agent = props.agent ?? null;
   const label = agent ? `${agent.name} · ${modelLabel}` : modelLabel;
   // An agent's avatar stands in for the provider icon, so its name is not repeated beside it.
@@ -63,7 +64,7 @@ export function ComposerModelControl(props: {
     <ComposerInlineControl
       accessibilityLabel={[
         agent ? `${agent.name} agent` : null,
-        "Model and reasoning settings",
+        gt`Model and reasoning settings`,
         label,
         badge?.showBadge ? badge.displayName : null,
         summary,

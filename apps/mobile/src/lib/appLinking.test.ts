@@ -1,7 +1,9 @@
+import * as NodeModule from "node:module";
 import { describe, expect, it } from "vite-plus/test";
 
 import type { NavigationState } from "@react-navigation/native";
 import {
+  FILE_PATH_LINK_PARAM,
   findLinkedRoute,
   findStackRoute,
   restoreDraftLinkState,
@@ -21,6 +23,7 @@ describe("shouldHandleAppLink", () => {
 
   it.each([
     "t3code-personal://threads/env-1/thread-1",
+    "t3code-personal-dev://threads/env-1/thread-1/files/packages/expo-development-client.ts",
     "t3code-personal://pair?pairingUrl=x",
     "t3code-personal-dev://settings/usage?tab=limits",
     "t3code-personal://threads/env/thread?prompt=Fix%20expo-development-client%20and%20t3code-personal://expo-sharing",
@@ -34,6 +37,37 @@ describe("shouldHandleAppLink", () => {
   ])("ignores lifecycle URL %s", (url) => {
     expect(shouldHandleAppLink(url)).toBe(false);
   });
+});
+
+describe("file deep links", () => {
+  const { getStateFromPath } = NodeModule.createRequire(
+    NodeModule.createRequire(import.meta.url).resolve("@react-navigation/native/package.json"),
+  )("@react-navigation/core") as {
+    readonly getStateFromPath: typeof import("@react-navigation/native").getStateFromPath;
+  };
+  const screens = {
+    ThreadFiles: "threads/:environmentId/:threadId/files",
+    ThreadFile: `threads/:environmentId/:threadId/files/${FILE_PATH_LINK_PARAM}`,
+    NotFound: "*",
+  };
+
+  it.each(["package.json", "packages/expo-development-client.ts", "a%20b/c.ts"])(
+    "opens the file %s",
+    (path) => {
+      expect(getStateFromPath(`threads/env-1/thread-1/files/${path}`, { screens })?.routes).toEqual(
+        [
+          expect.objectContaining({
+            name: "ThreadFile",
+            params: {
+              environmentId: "env-1",
+              threadId: "thread-1",
+              path: decodeURIComponent(path),
+            },
+          }),
+        ],
+      );
+    },
+  );
 });
 
 describe("removed T3 Connect deep links", () => {

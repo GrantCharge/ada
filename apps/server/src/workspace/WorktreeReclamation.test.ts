@@ -356,6 +356,7 @@ describe("WorktreeReclamation", () => {
           interruptForShutdown: () => Effect.void,
           resumeEventIngestion: Effect.void,
           open: () => Effect.die("unused open"),
+          checkCompatible: () => Effect.void,
           get: () => Effect.die("liveness checks must not count as session activity"),
           isLive: (providerSessionId) => Effect.sync(() => resident.has(providerSessionId)),
           close: () => Effect.void,

@@ -1,26 +1,22 @@
 import { AuthMcpClientAccess } from "@t3tools/contracts";
-import { useMessages } from "gt-react";
+import { T, useMessages } from "gt-react";
 import { useId } from "react";
 
 import { accessConfig } from "../auth/ConnectAgentSurface";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
-
-const LINK_NOTE =
-  "An agent never gets more access there than its own mode here. Below full access, it can change only threads this link started, not that machine's own threads, projects or settings.";
 
 /** What agents here may do in an environment being linked, with what that does not allow. */
 export function LinkAccessPicker({
   value,
   onChange,
   disabled = false,
-  label = "What agents here may do there",
-  note = LINK_NOTE,
+  forWriting = false,
 }: {
   readonly value: AuthMcpClientAccess;
   readonly onChange: (access: AuthMcpClientAccess) => void;
   readonly disabled?: boolean;
-  readonly label?: string;
-  readonly note?: string;
+  /** The link is being made to send work over it, which read-only cannot take. */
+  readonly forWriting?: boolean;
 }) {
   const labelId = useId();
   const m = useMessages();
@@ -28,7 +24,7 @@ export function LinkAccessPicker({
   return (
     <div className="space-y-1.5">
       <span id={labelId} className="block text-xs font-medium">
-        {label}
+        <T>What agents here may do there</T>
       </span>
       <Select
         value={value}
@@ -46,24 +42,33 @@ export function LinkAccessPicker({
           </SelectValue>
         </SelectTrigger>
         <SelectPopup alignItemWithTrigger={false}>
-          {AuthMcpClientAccess.literals.map((option) => {
-            const { label: optionLabel, description, icon: Icon } = accessConfig[option];
-            return (
-              <SelectItem key={option} value={option} hideIndicator>
-                <span className="grid min-w-0 gap-0.5 py-0.5">
-                  <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
-                    <Icon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
-                    {optionLabel}
+          {AuthMcpClientAccess.literals
+            .filter((option) => !forWriting || option !== "read-only")
+            .map((option) => {
+              const { label, description, icon: Icon } = accessConfig[option];
+              return (
+                <SelectItem key={option} value={option} hideIndicator>
+                  <span className="grid min-w-0 gap-0.5 py-0.5">
+                    <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
+                      <Icon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+                      {m(label)}
+                    </span>
+                    <span className="text-xs leading-4 text-muted-foreground">
+                      {m(description)}
+                    </span>
                   </span>
-                  <span className="text-xs leading-4 text-muted-foreground">{m(description)}</span>
-                </span>
-              </SelectItem>
-            );
-          })}
+                </SelectItem>
+              );
+            })}
         </SelectPopup>
       </Select>
       <p className="text-xs text-muted-foreground">
-        {selected.description} {note}
+        {m(selected.description)}{" "}
+        <T>
+          An agent never gets more access there than its own mode here. Below full access, it can
+          change only threads this link started, not that machine's own threads, projects or
+          settings.
+        </T>
       </p>
     </div>
   );

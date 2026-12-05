@@ -9,6 +9,8 @@ export default Effect.gen(function* () {
 
   yield* sql`
     CREATE INDEX orchestration_v2_projection_threads_parent_idx
-    ON orchestration_v2_projection_threads(json_extract(payload_json, '$.parentThreadId'))
+    ON orchestration_v2_projection_threads(
+      CASE WHEN json_valid(payload_json) THEN json_extract(payload_json, '$.parentThreadId') END
+    )
   `;
 });

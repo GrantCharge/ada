@@ -35,6 +35,7 @@ export function resolveThreadDetailsCardDensity(
 export function resolveThreadDetailsCardLayout({
   container,
   narrowestWidth = container.width,
+  width: baseWidth,
   lane,
   frame,
   overlapsDetailsCard = false,
@@ -44,6 +45,8 @@ export function resolveThreadDetailsCardLayout({
   container: { width: number; height: number };
   // While a panel animates the container, the card fits only if it fits at both ends.
   narrowestWidth?: number;
+  /** The measured --thread-details-panel-width, which scales with the interface font size. */
+  width: number;
   lane: { padding: number; minChatWidth: number };
   frame: PreviewMiniPlayerFrame | null;
   overlapsDetailsCard?: boolean;
@@ -51,8 +54,9 @@ export function resolveThreadDetailsCardLayout({
   preferredWidth?: number;
 }) {
   const gap = THREAD_DETAILS_CARD_GAP;
+  // The measured width is the floor; a user-resized width can only widen the card.
   const width = Math.max(
-    THREAD_DETAILS_CARD_DEFAULT_WIDTH,
+    baseWidth,
     Math.min(preferredWidth, resolveThreadDetailsCardMaximumWidth(container.width, lane)),
   );
   const x = container.width - width - gap;

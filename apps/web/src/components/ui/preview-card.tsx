@@ -25,7 +25,10 @@ function PreviewCardPopup({
     <PreviewCardPrimitive.Portal>
       <PreviewCardPrimitive.Positioner
         align={align}
-        className={cn("z-[140] max-w-(--available-width)", positionerClassName)}
+        className={cn(
+          "z-[140] max-w-(--available-width) data-anchor-hidden:pointer-events-none data-anchor-hidden:opacity-0",
+          positionerClassName,
+        )}
         data-slot="preview-card-positioner"
         side={side}
         sideOffset={sideOffset}

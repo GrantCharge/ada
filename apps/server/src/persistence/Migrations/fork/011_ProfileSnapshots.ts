@@ -12,9 +12,12 @@ const JsonValue = Schema.fromJsonString(Schema.Unknown);
 const decodeJson = Schema.decodeUnknownEffect(JsonValue);
 const encodeJson = Schema.encodeUnknownEffect(JsonValue);
 
+// json_type throws on malformed JSON, so a payload that is not JSON counts as carrying nothing.
 const carriesProfileContent = (column: string) =>
-  `(json_type(${column}, '$.profileSnapshot.skills') IS NOT NULL
-    OR json_type(${column}, '$.profileSnapshot.systemPrompt') IS NOT NULL)`;
+  `(CASE WHEN json_valid(${column})
+    THEN json_type(${column}, '$.profileSnapshot.skills') IS NOT NULL
+      OR json_type(${column}, '$.profileSnapshot.systemPrompt') IS NOT NULL
+    ELSE 0 END)`;
 
 /** Legacy events decode inline content by its hash, so every frozen profile needs a snapshot row.
  * Current projections plus thread.created events absent from them cover all repeated profiles;
@@ -74,7 +77,9 @@ export default Effect.gen(function* () {
         AND NOT EXISTS (
           SELECT 1 FROM orchestration_v2_projection_threads AS thread
           WHERE thread.thread_id = event.stream_id
-            AND json_type(thread.payload_json, '$.profileSnapshot.contentHash') IS NOT NULL
+            AND CASE WHEN json_valid(thread.payload_json)
+              THEN json_type(thread.payload_json, '$.profileSnapshot.contentHash') IS NOT NULL
+              ELSE 0 END
         )
       ORDER BY event.stream_id
       LIMIT ${PAGE_SIZE}
