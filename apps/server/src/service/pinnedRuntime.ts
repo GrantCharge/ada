@@ -354,7 +354,7 @@ const fetchNamedReleaseAsset = Effect.fn("cloud.pinned_runtime.fetch_named_relea
       const assetUrl = releaseAssets.get(fileName);
       if (assetUrl === undefined) {
         return yield* new PinnedRuntimeInstallError({
-          step: `finding ${fileName} in the t3 release assets`,
+          step: `finding ${fileName} in the ${APP_NAME} release assets`,
         });
       }
       const headers: Record<string, string> = { Accept: "application/octet-stream" };

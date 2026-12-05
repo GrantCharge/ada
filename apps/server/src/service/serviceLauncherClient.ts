@@ -1,3 +1,4 @@
+import { CLI_COMMAND } from "@t3tools/shared/branding";
 import type { ServerSelfUpdateOutcome } from "@t3tools/contracts";
 import { APP_NAME } from "@t3tools/shared/branding";
 import * as HostProcess from "@t3tools/shared/HostProcess";
@@ -196,10 +197,13 @@ const repointWindowsShims = Effect.fn("cloud.service_launcher_client.repoint_win
         Effect.catchCause((cause) =>
           Cause.hasInterrupts(cause)
             ? Effect.interrupt
-            : Effect.logWarning("Could not move the t3 command to the updated version", {
-                launchedAs: shim,
-                cause,
-              }),
+            : Effect.logWarning(
+                `Could not move the ${CLI_COMMAND} command to the updated version`,
+                {
+                  launchedAs: shim,
+                  cause,
+                },
+              ),
         ),
       );
     }

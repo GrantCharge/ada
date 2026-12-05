@@ -17235,7 +17235,7 @@
       }
     ]
   ],
-  "356a351409aa54b5": ["Server ", ["label"]],
+  "dea346648e395b33": [["label"], " server"],
   "7c16da895b8f6c2a": "Aktualisieren",
   "5b1bc4f0e16ff112": ["Show ", ["label"], " in this app"],
   "8695dd37b39f2174": "Show in this app",
@@ -21282,7 +21282,7 @@
   "16f1a3f1b6ae2035": "Diesen Thread gibt es nicht mehr.",
   "4963c6955bddfb92": "Thread wird geladen…",
   "11dd359b78813cb2": "Workflows-Breadcrumb",
-  "6dee991a67aeabcf": "Umgebung",
+  "56ff41599400e8ef": "Environment",
   "1cc2901cea59419c": "Anzeige der Workflows",
   "5a91caa9e89d9378": "Definitionen",
   "97c2f81dfd3f97c7": "Workflows sind aus",

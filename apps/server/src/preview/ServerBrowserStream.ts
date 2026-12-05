@@ -1,3 +1,4 @@
+import { CLI_COMMAND } from "@t3tools/shared/branding";
 import * as NodeHttpServerRequest from "@effect/platform-node/NodeHttpServerRequest";
 import {
   AuthOrchestrationReadScope,
@@ -267,7 +268,7 @@ const closeReason = (setup: PreviewStreamHostSetup) => {
   const reason = encodeHostSetup(setup);
   return Buffer.byteLength(reason) <= 123
     ? reason
-    : encodeHostSetup({ need: setup.need, command: "sudo npx t3 browser setup" });
+    : encodeHostSetup({ need: setup.need, command: `sudo ${CLI_COMMAND} browser setup` });
 };
 
 // The request span already covers this download route.
