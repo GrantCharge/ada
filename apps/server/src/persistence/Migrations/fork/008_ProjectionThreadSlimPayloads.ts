@@ -25,7 +25,9 @@ export default Effect.gen(function* () {
       VALUES (
         NEW.thread_id,
         NEW.provider_instance_id,
-        json_remove(NEW.payload_json, '$.profileSnapshot.skills')
+        CASE WHEN json_valid(NEW.payload_json)
+          THEN json_remove(NEW.payload_json, '$.profileSnapshot.skills')
+          ELSE NEW.payload_json END
       );
     END
   `;
@@ -41,7 +43,9 @@ export default Effect.gen(function* () {
       VALUES (
         NEW.thread_id,
         NEW.provider_instance_id,
-        json_remove(NEW.payload_json, '$.profileSnapshot.skills')
+        CASE WHEN json_valid(NEW.payload_json)
+          THEN json_remove(NEW.payload_json, '$.profileSnapshot.skills')
+          ELSE NEW.payload_json END
       );
     END
   `;
@@ -56,7 +60,10 @@ export default Effect.gen(function* () {
   yield* sql`
     INSERT INTO orchestration_v2_projection_thread_slim_payloads
       (thread_id, provider_instance_id, payload_json)
-    SELECT thread_id, provider_instance_id, json_remove(payload_json, '$.profileSnapshot.skills')
+    SELECT thread_id, provider_instance_id,
+      CASE WHEN json_valid(payload_json)
+        THEN json_remove(payload_json, '$.profileSnapshot.skills')
+        ELSE payload_json END
     FROM orchestration_v2_projection_threads
   `;
 });

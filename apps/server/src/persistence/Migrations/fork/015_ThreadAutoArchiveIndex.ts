@@ -12,6 +12,8 @@ export default Effect.gen(function* () {
     ON orchestration_v2_projection_threads(json_extract(payload_json, '$.settledAt'))
     WHERE deleted_at IS NULL
       AND archived_at IS NULL
-      AND json_extract(payload_json, '$.settledOverride') = 'settled'
+      AND CASE WHEN json_valid(payload_json)
+        THEN json_extract(payload_json, '$.settledOverride') = 'settled'
+        ELSE 0 END
   `;
 });

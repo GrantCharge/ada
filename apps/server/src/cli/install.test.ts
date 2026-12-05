@@ -232,7 +232,7 @@ it.layer(NodeServices.layer)("t3 install", (it) => {
     }),
   );
 
-  it.effect("prints a shell-ready launcher command when another t3 runs first", () =>
+  it.effect("prints a shell-ready launcher command when another ada runs first", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -240,7 +240,7 @@ it.layer(NodeServices.layer)("t3 install", (it) => {
       const otherBin = path.join(root, "other-bin");
       const newBin = path.join(root, "new bin");
       yield* fs.makeDirectory(otherBin);
-      yield* fs.writeFileString(path.join(otherBin, "t3"), "", { mode: 0o755 });
+      yield* fs.writeFileString(path.join(otherBin, "ada"), "", { mode: 0o755 });
       const output: Array<string> = [];
       yield* provide(Command.runWith(installCommand, { version: VERSION })([]), {
         PATH: `${otherBin}:${newBin}`,
@@ -253,7 +253,7 @@ it.layer(NodeServices.layer)("t3 install", (it) => {
           },
         }),
       );
-      assert.include(output.join("\n"), `so run '${path.join(newBin, "t3")}' to use this one.`);
+      assert.include(output.join("\n"), `so run '${path.join(newBin, "ada")}' to use this one.`);
     }),
   );
 

@@ -8,6 +8,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as TestConsole from "effect/testing/TestConsole";
 import { Command } from "effect/cli";
+import { APP_NAME } from "@t3tools/shared/branding";
 import { afterEach, vi } from "vite-plus/test";
 
 import packageJson from "../../package.json" with { type: "json" };
@@ -185,7 +186,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NetService.layer))("service commands
           ),
         ),
       );
-      expect(output).toContain("T3 home could not be determined, so it was not restarted");
+      expect(output).toContain(`${APP_NAME} home could not be determined, so it was not restarted`);
       expect(output).toContain(status.unitPath);
     }),
   );
