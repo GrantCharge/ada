@@ -26,6 +26,7 @@ import { AppText } from "../../components/ui/AppText";
 import * as Dialog from "../../components/ui/Dialog";
 import { Toast } from "../../components/ui/Toast";
 import { useNowMinuteMs } from "../../lib/clock";
+import { MOBILE_APP_NAME } from "../../lib/mobileBranding";
 import { useQuietThreadShell, useServerConfigs } from "../../state/entities";
 import { orchestrationEnvironment } from "../../state/orchestration";
 import { mobilePreferencesAtom, saveMobilePreferences } from "../../state/preferences";
@@ -230,7 +231,7 @@ function kindExplanation(gt: GT, kind: HostPressureKind, pressure: HostPressure 
     case "disk":
       return pressure === null || pressure.diskFreeBytes === null
         ? gt`Agents fail once the disk is full. Remove worktrees you no longer need.`
-        : gt`${{ free: formatBytes(pressure.diskFreeBytes) }} left where T3 Code keeps its data and worktrees. Agents fail once it is full. Remove worktrees you no longer need.`;
+        : gt`${{ free: formatBytes(pressure.diskFreeBytes) }} left where ${{ app: MOBILE_APP_NAME }} keeps its data and worktrees. Agents fail once it is full. Remove worktrees you no longer need.`;
     case "cpu":
       return gt`Work waits for a free CPU most of the time, so agents and builds run slowly.`;
     case "io":

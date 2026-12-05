@@ -385,15 +385,16 @@ export function SettingsThreadRowsRouteScreen() {
                   onPinThread={noop}
                   onUnpinThread={noop}
                   onSetThreadAutoSettle={noop}
+                  onSetThreadChildWake={noop}
                   settlementSupported={false}
                   snoozeSupported={false}
                   snoozePresets={undefined}
                   pinningSupported={false}
                   autoSettleOptOutSupported={false}
+                  childWakeSupported={false}
                   titleRegenerationSupported={false}
                   canOperateThread={false}
                   triageOnly={false}
-                  canShareWithGuest={false}
                   canMoveThreads={false}
                   onSwipeableWillOpen={noop}
                   onSwipeableClose={noop}

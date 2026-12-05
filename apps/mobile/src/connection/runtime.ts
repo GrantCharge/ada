@@ -5,7 +5,6 @@ import {
   BoundedThreadSnapshotLoader,
   ThreadHistoryController,
 } from "@t3tools/client-runtime/state/threads";
-import { Platform } from "react-native";
 import * as Layer from "effect/Layer";
 import { Atom } from "effect/reactivity";
 import { Platform } from "react-native";

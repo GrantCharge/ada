@@ -40,7 +40,7 @@ import { threadHandoffEnvironment, useCanMoveThreads } from "../../state/threadH
 import { useAtomCommand } from "../../state/use-atom-command";
 import { threadHasQueuedMessages, useQueuedThreadKeys } from "../../state/use-thread-outbox";
 import { useHandoffProject } from "./useHandoffProject";
-import { LINK_ACCESS_CHOICES } from "./LinkRequestCard";
+import { ACCESS_CHOICES } from "./thread-settings-options";
 
 const TITLE = msg("Move this thread");
 const LOCK_SYMBOL: AppSymbolName = { ios: "lock", android: "lock" };
@@ -270,7 +270,7 @@ function PendingHandoffRequest(props: {
           </Text>
           <SettingsSection title={gt`What agents here may do there`}>
             {/* A thread cannot be moved over a read-only link. */}
-            {LINK_ACCESS_CHOICES.filter((choice) => choice.access !== "read-only").map(
+            {ACCESS_CHOICES.filter((choice) => choice.access !== "read-only").map(
               (choice, index) => (
                 <ListChoiceRow
                   key={choice.access}
