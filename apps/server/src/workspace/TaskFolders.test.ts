@@ -22,6 +22,10 @@ import * as SqlClient from "effect/sql/SqlClient";
 
 import * as ServerConfig from "../config.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
+import {
+  agentInstructionRelativePath,
+  syncAgentInstructionFile,
+} from "../provider/AgentInstructionFiles.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import * as TaskFolders from "./TaskFolders.ts";
 import * as TaskFolderStore from "./TaskFolderStore.ts";
@@ -1349,6 +1353,92 @@ it.live("restores a recorded repository the project stopped tracking as its work
       assert.isTrue(yield* isLink(path.join(root, "t3.json")));
     }),
   ),
+);
+
+it.live("keeps a plain project's thread agent files in the task folder, never the original", () =>
+  withState((state) =>
+    Effect.gen(function* () {
+      const { fileSystem, path, tmp, repository, isLink } = yield* fixture;
+      const shop = path.join(tmp, "shop");
+      yield* repository("shop/api");
+      yield* fileSystem.makeDirectory(path.join(shop, ".agents", "skills"), { recursive: true });
+      state.workspaceRoot = shop;
+      const { taskFolder } = yield* create("feature");
+      const root = taskFolder.root;
+
+      assert.isFalse(yield* isLink(path.join(root, ".agents")));
+      assert.equal(
+        yield* fileSystem.readLink(path.join(root, ".agents", "skills")),
+        path.join(shop, ".agents", "skills"),
+      );
+      assert.isFalse(yield* fileSystem.exists(path.join(root, ".agents", "t3")));
+      yield* syncAgentInstructionFile({
+        cwd: root,
+        threadId,
+        instructions: "Be brief.",
+        settled: false,
+      });
+      assert.isTrue(
+        yield* fileSystem.exists(path.join(root, agentInstructionRelativePath(threadId))),
+      );
+      assert.isFalse(yield* fileSystem.exists(path.join(shop, ".agents", "t3")));
+
+      // Regenerated every turn, they do not keep the folder.
+      const taskFolders = yield* TaskFolders.TaskFolders;
+      const removal = yield* taskFolders.remove({
+        root,
+        force: false,
+        forget: true,
+        projectCommands: "permitted",
+      });
+      assert.deepEqual(removal.kept, []);
+      assert.isFalse(yield* fileSystem.exists(root));
+      assert.isTrue(yield* fileSystem.exists(path.join(shop, ".agents", "skills")));
+    }),
+  ),
+);
+
+it.live(
+  "moves an older folder's linked .agents apart on restore and only unlinks it on removal",
+  () =>
+    withState((state) =>
+      Effect.gen(function* () {
+        const { fileSystem, path, tmp, repository, isLink } = yield* fixture;
+        const shop = path.join(tmp, "shop");
+        yield* repository("shop/api");
+        const shared = path.join(shop, ".agents", "t3", "shared.md");
+        yield* fileSystem.makeDirectory(path.dirname(shared), { recursive: true });
+        yield* fileSystem.writeFileString(shared, "the project's own\n");
+        state.workspaceRoot = shop;
+        const { taskFolder } = yield* create("feature");
+        const root = taskFolder.root;
+        const taskFolders = yield* TaskFolders.TaskFolders;
+        const oldLayout = Effect.gen(function* () {
+          yield* fileSystem.remove(path.join(root, ".agents"), { recursive: true });
+          yield* fileSystem.symlink(path.join(shop, ".agents"), path.join(root, ".agents"));
+        });
+
+        yield* oldLayout;
+        yield* taskFolders.restore({
+          taskFolder,
+          branch: "feature",
+          projectCommands: "permitted",
+          recreate: () => Effect.die("nothing is missing"),
+        });
+        assert.isFalse(yield* isLink(path.join(root, ".agents")));
+        assert.isFalse(yield* fileSystem.exists(path.join(root, ".agents", "t3")));
+
+        yield* oldLayout;
+        yield* taskFolders.remove({
+          root,
+          force: false,
+          forget: true,
+          projectCommands: "permitted",
+        });
+        assert.isFalse(yield* fileSystem.exists(root));
+        assert.equal(yield* fileSystem.readFileString(shared), "the project's own\n");
+      }),
+    ),
 );
 
 it.live("reports a nested checkout whose parent folder cannot be made through recreate", () =>

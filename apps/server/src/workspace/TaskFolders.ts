@@ -823,6 +823,26 @@ const make = Effect.gen(function* () {
     return true;
   });
 
+  // Thread-private agent files go in `.agents/t3`, which refuses to sit behind a link: a linked
+  // `.agents` becomes a real folder linking every entry but `t3`, so they never reach the project.
+  const AGENT_FILES = path.join(".agents", "t3");
+  const separateAgentFiles = Effect.fnUntraced(function* (source: string, target: string) {
+    const agents = yield* fileSystem.stat(path.join(source, ".agents")).pipe(Effect.option);
+    if (Option.isNone(agents) || agents.value.type !== "Directory") return;
+    yield* openLinkedPath(source, target, AGENT_FILES);
+  });
+
+  /** A linked folder's agent files are regenerated each turn, so they do not keep it. */
+  const removeAgentFiles = Effect.fnUntraced(function* (target: string) {
+    const agents = yield* fileSystem.lstat(path.join(target, ".agents")).pipe(Effect.option);
+    if (Option.isNone(agents) || agents.value.type !== "Directory") return;
+    const files = path.join(target, AGENT_FILES);
+    const stat = yield* fileSystem.lstat(files).pipe(Effect.option);
+    if (Option.isSome(stat) && stat.value.type === "Directory") {
+      yield* fileSystem.remove(files, { recursive: true });
+    }
+  });
+
   /** Unlinks links and removes the folders that leaves empty; files and checkouts stay. */
   const removeLinks: (
     target: string,
@@ -1055,7 +1075,8 @@ const make = Effect.gen(function* () {
       }
     } else if (!projectHoldsKept) {
       // A folder that stays keeps its links: restoring relinks only a folder that is gone.
-      projectGone = yield* holdsOnlyLinks(projectPath).pipe(
+      projectGone = yield* removeAgentFiles(projectPath).pipe(
+        Effect.andThen(holdsOnlyLinks(projectPath)),
         Effect.flatMap((onlyLinks) =>
           onlyLinks ? removeLinks(projectPath) : Effect.succeed(false),
         ),
@@ -1322,6 +1343,7 @@ const make = Effect.gen(function* () {
             .pipe(Effect.onExit(recordBranch(taskPlan.projectRoot)));
         } else {
           yield* linkFolder(taskPlan.projectRoot, empty.projectPath, taskPlan.trackedRepositories);
+          yield* separateAgentFiles(taskPlan.projectRoot, empty.projectPath);
         }
         let finished = 0;
         // Whatever the project put at a skipped path also stands for the repositories inside it.
@@ -1774,17 +1796,23 @@ const make = Effect.gen(function* () {
         worktreePath: taskFolder.projectPath,
         repositoryPath: taskFolder.projectRoot,
       });
-    } else if (!(yield* exists(taskFolder.projectPath))) {
-      const project = yield* readProject("create", taskFolder.projectId);
-      const tracked = yield* Effect.filter(
-        (yield* trackedFolders(project)).map((folder) => path.resolve(folder.path)),
-        isRepository,
+    } else {
+      if (!(yield* exists(taskFolder.projectPath))) {
+        const project = yield* readProject("create", taskFolder.projectId);
+        const tracked = yield* Effect.filter(
+          (yield* trackedFolders(project)).map((folder) => path.resolve(folder.path)),
+          isRepository,
+        );
+        // A recorded repository the project no longer tracks still gets its worktree, never a link.
+        yield* linkFolder(taskFolder.projectRoot, taskFolder.projectPath, [
+          ...tracked,
+          ...repositories.map((repository) => repository.repositoryPath),
+        ]).pipe(Effect.mapError(restoreFailed));
+      }
+      // Also moves a folder laid out before agent files were kept apart onto this layout.
+      yield* separateAgentFiles(taskFolder.projectRoot, taskFolder.projectPath).pipe(
+        Effect.mapError(restoreFailed),
       );
-      // A recorded repository the project no longer tracks still gets its worktree, never a link.
-      yield* linkFolder(taskFolder.projectRoot, taskFolder.projectPath, [
-        ...tracked,
-        ...repositories.map((repository) => repository.repositoryPath),
-      ]).pipe(Effect.mapError(restoreFailed));
     }
     for (const repository of repositories.toSorted(
       (left, right) => depth(left.worktreePath) - depth(right.worktreePath),

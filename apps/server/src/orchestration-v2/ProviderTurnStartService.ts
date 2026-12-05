@@ -2419,6 +2419,66 @@ export const layer: Layer.Layer<
         status: "running",
         startedAt: now,
       };
+      // Whatever can still fail goes before the running write: only a starting run settles.
+      const prepared = yield* Effect.result(
+        Effect.gen(function* () {
+          // Settling deletes the thread's temp folder; a session kept alive since then
+          // still points its processes there, so every turn puts it back.
+          yield* agentTempDir.environment({
+            threadId: projection.thread.id,
+            cwd: resolvedRuntimePolicy.cwd ?? undefined,
+          });
+          const profileContent = yield* loadProfileContent(
+            projection.thread.profileSnapshot?.contentHash,
+            run.id,
+          );
+          const skillIndex = profileContent?.skills.length
+            ? yield* syncAgentSkillFiles({
+                cwd:
+                  resolvedRuntimePolicy.cwd ??
+                  Option.getOrThrow(yield* projects.getById(projection.thread.projectId))
+                    .workspaceRoot,
+                threadId: projection.thread.id,
+                skills: profileContent.skills,
+              }).pipe(
+                Effect.provideService(FileSystem.FileSystem, fileSystem),
+                Effect.provideService(Path.Path, path),
+              )
+            : "";
+          return withOutputInstructions(
+            withMessageSenderNote(
+              providerMessage,
+              yield* userTextForProvider({
+                text: sendAgentInstructions
+                  ? agentProfilePrompt(
+                      skillIndex
+                        ? `${skillIndex}\n\n${providerMessage.text}`
+                        : providerMessage.text,
+                      profileContent?.systemPrompt,
+                    )
+                  : profileContent === undefined || compactCommandMessageIds.has(providerMessage.id)
+                    ? providerMessage.text
+                    : agentProfileReminder(
+                        providerMessage.text,
+                        projection.thread.profileSnapshot?.profileName,
+                        profileContent,
+                      ),
+                records: providerMessage.context?.records ?? [],
+              }),
+            ),
+          );
+        }),
+      );
+      if (prepared._tag === "Failure") {
+        if (input.willRetry === true) return yield* prepared.failure;
+        yield* settleStartFailure({
+          signal: "turn-prepare-failure",
+          title: "Turn failed to start",
+          error: prepared.failure,
+        });
+        return;
+      }
+      const userText = prepared.success;
       const events: Array<OrchestrationV2DomainEvent> = [
         {
           id: yield* idAllocator.allocate.event({
@@ -2529,48 +2589,6 @@ export const layer: Layer.Layer<
         (subagent) =>
           subagent.origin === "provider_native" &&
           RunExecutionService.canRouteRelatedSubagent(subagent.status),
-      );
-      // Settling deletes the thread's temp folder; a session kept alive since then
-      // still points its processes there, so every turn puts it back.
-      yield* agentTempDir.environment({
-        threadId: projection.thread.id,
-        cwd: resolvedRuntimePolicy.cwd ?? undefined,
-      });
-      const profileContent = yield* loadProfileContent(
-        projection.thread.profileSnapshot?.contentHash,
-        run.id,
-      );
-      const skillIndex = profileContent?.skills.length
-        ? yield* syncAgentSkillFiles({
-            cwd:
-              resolvedRuntimePolicy.cwd ??
-              Option.getOrThrow(yield* projects.getById(projection.thread.projectId)).workspaceRoot,
-            threadId: projection.thread.id,
-            skills: profileContent.skills,
-          }).pipe(
-            Effect.provideService(FileSystem.FileSystem, fileSystem),
-            Effect.provideService(Path.Path, path),
-          )
-        : "";
-      const userText = withOutputInstructions(
-        withMessageSenderNote(
-          providerMessage,
-          yield* userTextForProvider({
-            text: sendAgentInstructions
-              ? agentProfilePrompt(
-                  skillIndex ? `${skillIndex}\n\n${providerMessage.text}` : providerMessage.text,
-                  profileContent?.systemPrompt,
-                )
-              : profileContent === undefined || compactCommandMessageIds.has(providerMessage.id)
-                ? providerMessage.text
-                : agentProfileReminder(
-                    providerMessage.text,
-                    projection.thread.profileSnapshot?.profileName,
-                    profileContent,
-                  ),
-            records: providerMessage.context?.records ?? [],
-          }),
-        ),
       );
       const persistHandoff = Effect.fn("ProviderTurnStartService.persist")(function* (
         handoff: OrchestrationV2ContextHandoff,
