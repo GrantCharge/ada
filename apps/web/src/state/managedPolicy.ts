@@ -51,11 +51,15 @@ export function usageDataNotice(
       return resolve(msg`${{ appName: APP_NAME }} doesn't collect usage data.`);
     case true:
       return resolve(
-        msg("This server sends anonymous usage data because T3CODE_TELEMETRY_ENABLED is on. Update it to stop."),
+        msg(
+          "This server sends anonymous usage data because T3CODE_TELEMETRY_ENABLED is on. Update it to stop.",
+        ),
       );
     default:
       return resolve(
-        msg("This server may send anonymous usage data. Update it, or set T3CODE_TELEMETRY_ENABLED=false on it."),
+        msg(
+          "This server may send anonymous usage data. Update it, or set T3CODE_TELEMETRY_ENABLED=false on it.",
+        ),
       );
   }
 }

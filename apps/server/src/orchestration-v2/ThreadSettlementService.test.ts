@@ -830,7 +830,11 @@ it.effect("skips the settle script for a child thread in its parent's worktree",
       const shared = subagent("shared-subagent", "/wt/parent");
       const fork = shell({
         ...subagent("shared-fork", "/wt/parent"),
-        lineage: { parentThreadId: parent.id, relationshipToParent: "fork", rootThreadId: parent.id },
+        lineage: {
+          parentThreadId: parent.id,
+          relationshipToParent: "fork",
+          rootThreadId: parent.id,
+        },
       });
       const own = subagent("own-subagent", "/wt/own");
       const fixture = yield* makeHarness({

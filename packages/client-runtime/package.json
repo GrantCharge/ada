@@ -791,10 +791,6 @@
       "types": "./src/zip/zipErrorMessages.ts",
       "default": "./src/zip/zipErrorMessages.ts"
     },
-    "./saved-views": {
-      "types": "./src/savedViews.ts",
-      "default": "./src/savedViews.ts"
-    },
     "./contract-labels": {
       "types": "./src/contractLabels.ts",
       "default": "./src/contractLabels.ts"

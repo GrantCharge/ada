@@ -481,12 +481,7 @@ describe("thread links", () => {
       ["- ```text", `  ${hidden}`, "", after],
       ["- item", "", "  ```text", `  ${hidden}`, "", after],
       ["[^note]: - ```text", `      ${hidden}`, "", after],
-      [
-        "[^outer]: [^inner]: - ```text",
-        `          ${hidden}`,
-        "",
-        after,
-      ],
+      ["[^outer]: [^inner]: - ```text", `          ${hidden}`, "", after],
       ["- > ```md", `  > ${hidden}`, "  > ```", "", after],
       [">> ```md", `> > ${hidden}`, ">> ```", `> ${after}`],
       ["> > ~~~", `>> ${hidden}`, ">> ~~~", after],
@@ -614,7 +609,10 @@ describe("hosted thread links", () => {
       "https://hosted.example/threads/env%2E1/thread%3Adelegated%2Fmcp%253A1%2E",
     );
     const link = hostedThreadLink(thread, "https://hosted.example/");
-    expect(parseThreadLinkHref(link, "https://hosted.example")).toEqual({ ...thread, hosted: true });
+    expect(parseThreadLinkHref(link, "https://hosted.example")).toEqual({
+      ...thread,
+      hosted: true,
+    });
 
     const literal = ref("local", "task%3A1");
     const literalUrl = hostedThreadLink(literal, "https://hosted.example");

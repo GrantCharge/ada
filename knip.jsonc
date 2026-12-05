@@ -169,6 +169,11 @@
       // These workspace packages are private to this monorepo.
       "includeEntryExports": true,
     },
+    "packages/client-runtime": {
+      "includeEntryExports": true,
+      // Upstream's thread-list helpers; the NitroUI trial that used the rest is not in Ada.
+      "ignoreIssues": { "src/state/threadListV2.ts": ["exports"] },
+    },
     "packages/shared": {
       "includeEntryExports": true,
       // Preset skill resources are shipped as data, not imported as modules.

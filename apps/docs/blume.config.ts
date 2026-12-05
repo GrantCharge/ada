@@ -31,8 +31,7 @@ function sidebarFromReadme() {
 
 export default defineConfig({
   title: "Ada Docs",
-  description:
-    "How to install, use, and run Ada, the open-source control plane for coding agents.",
+  description: "How to install, use, and run Ada, the open-source control plane for coding agents.",
   logo: { image: "/logo.svg", text: "Ada", href: "https://github.com/jayleaton/ada" },
   github: { owner: "jayleaton", repo: "ada", dir: "apps/docs" },
   theme: { mode: "dark", toggle: false },

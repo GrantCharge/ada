@@ -646,7 +646,8 @@ function ManagedCodexSetup({
               : installation?.source === "local"
                 ? gt`Using your installed Codex.`
                 : gt`Managed by ${{ appName: APP_NAME }}.`
-            : (installation?.message ?? gt`${{ appName: APP_NAME }} downloads and manages Codex for you.`);
+            : (installation?.message ??
+              gt`${{ appName: APP_NAME }} downloads and manages Codex for you.`);
   const accountDescription = finishingSignIn ? (
     gt`Finishing sign-in...`
   ) : installActive ? (

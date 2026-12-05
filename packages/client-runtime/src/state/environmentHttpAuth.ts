@@ -106,7 +106,10 @@ const executeEnvironmentRequest = Effect.fnUntraced(function* <
   E,
   R,
 >(input: {
-  readonly prepared: Pick<PreparedConnection, "environmentId" | "httpBaseUrl" | "httpAuthorization">;
+  readonly prepared: Pick<
+    PreparedConnection,
+    "environmentId" | "httpBaseUrl" | "httpAuthorization"
+  >;
   readonly method: HttpMethod.HttpMethod;
   /** The request URL, from the group's contract URL builder, used for the timeout error. */
   readonly url: (urls: ReturnType<typeof makeEnvironmentHttpApiUrlBuilder>[Group]) => string;

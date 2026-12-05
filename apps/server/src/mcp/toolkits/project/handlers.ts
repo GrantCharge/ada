@@ -335,7 +335,10 @@ export const layer = McpToolAccess.toLayer(
                       text: input.message ?? "",
                       attachments: input.attachments,
                     });
-              if (schemaProblem !== null || (input.outputSchema !== undefined && !input.message?.trim()))
+              if (
+                schemaProblem !== null ||
+                (input.outputSchema !== undefined && !input.message?.trim())
+              )
                 return yield* new OrchestratorMcpFailure({
                   code: "invalid_request",
                   message:
@@ -771,7 +774,11 @@ export const layer = McpToolAccess.toLayer(
             const workspaceSnapshot = providers
               .find((candidate) => candidate.instanceId === instanceId)
               ?.workspaceSnapshots?.find((snapshot) => snapshot.cwd === cwd);
-            if (runtimeMode !== "full-access" && options?.length && workspaceSnapshot === undefined) {
+            if (
+              runtimeMode !== "full-access" &&
+              options?.length &&
+              workspaceSnapshot === undefined
+            ) {
               const scanCwd = yield* projects.workspaceScanDirectory(cwd);
               providers = yield* registry.refreshWorkspaceSnapshot({ instanceId, cwd, scanCwd });
             }

@@ -48,9 +48,7 @@ export function enrichedContextLinkCustomization(
   resolve?: MessageResolver,
   locale?: string,
 ) {
-  return chipCustomization(
-    enrichedContextLinkPresentation(href, records, agents, resolve, locale),
-  );
+  return chipCustomization(enrichedContextLinkPresentation(href, records, agents, resolve, locale));
 }
 
 export function enrichedThreadLinkCustomization(href: string) {

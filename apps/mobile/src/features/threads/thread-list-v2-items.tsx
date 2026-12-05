@@ -1625,6 +1625,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
       handleUnsettle,
       handleUnsnooze,
       markThreadUnread,
+      navigation,
       setCustomSnoozeOpen,
       snoozePresets,
       props.snoozePresets,

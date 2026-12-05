@@ -4440,8 +4440,7 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
         if (operation === "fork" || prompt === undefined) {
           return yield* new ProviderAdapter.ProviderAdapterProtocolError({
             driver: OPENCODE_PROVIDER,
-            detail:
-              `${APP_NAME} could not locate the exact turn boundary in this OpenCode conversation.`,
+            detail: `${APP_NAME} could not locate the exact turn boundary in this OpenCode conversation.`,
           });
         }
       }

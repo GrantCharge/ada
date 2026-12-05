@@ -297,7 +297,10 @@ const serveBox = (seen: Ref.Ref<Seen>, linkSession: Ref.Ref<string>) =>
         ),
       ),
       Layer.provide(
-        Layer.merge(Layer.mock(PeerLinks.PeerLinks)({}), Layer.mock(TailnetDevices.TailnetDevices)({})),
+        Layer.merge(
+          Layer.mock(PeerLinks.PeerLinks)({}),
+          Layer.mock(TailnetDevices.TailnetDevices)({}),
+        ),
       ),
     ),
   );

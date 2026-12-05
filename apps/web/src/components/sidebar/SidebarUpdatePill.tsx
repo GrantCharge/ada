@@ -503,9 +503,7 @@ function UpdateControl({
     <button
       type="button"
       aria-label={
-        idleTooltip?.detail
-          ? gt`${{ tooltip }}: ${{ detail: idleTooltip.detail }}`
-          : tooltip
+        idleTooltip?.detail ? gt`${{ tooltip }}: ${{ detail: idleTooltip.detail }}` : tooltip
       }
       aria-disabled={isInteractionDisabled || undefined}
       data-update-state={iconStatus}

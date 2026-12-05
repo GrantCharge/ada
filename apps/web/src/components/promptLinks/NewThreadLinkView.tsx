@@ -146,7 +146,10 @@ export function NewThreadLinkView({ link }: { readonly link: NewThreadLink }) {
       replace: true,
     }).catch(() => null);
     if (opened === null) {
-      setState({ status: "failed", message: gt`${{ appName: APP_NAME }} could not open a new thread.` });
+      setState({
+        status: "failed",
+        message: gt`${{ appName: APP_NAME }} could not open a new thread.`,
+      });
       return;
     }
     setState({ status: "opened" });

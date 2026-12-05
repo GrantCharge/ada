@@ -674,7 +674,10 @@ const boxToolkitLayer = (thread: BoxThread) => {
       ),
     ),
     Layer.provide(
-      Layer.merge(Layer.mock(PeerLinks.PeerLinks)({}), Layer.mock(TailnetDevices.TailnetDevices)({})),
+      Layer.merge(
+        Layer.mock(PeerLinks.PeerLinks)({}),
+        Layer.mock(TailnetDevices.TailnetDevices)({}),
+      ),
     ),
     Layer.provide(
       Layer.mock(ManagedProjectFolders.ManagedProjectFolders)({ namedProjectsRoot: "/p" }),

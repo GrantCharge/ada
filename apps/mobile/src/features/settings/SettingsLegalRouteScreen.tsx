@@ -5,10 +5,5 @@ import { SettingsLegalDocumentRouteScreen } from "./components/SettingsLegalDocu
 
 export function SettingsLegalRouteScreen() {
   const gt = useGT();
-  return (
-    <SettingsLegalDocumentRouteScreen
-      documentName={gt`License`}
-      documentUrl={LICENSE_URL}
-    />
-  );
+  return <SettingsLegalDocumentRouteScreen documentName={gt`License`} documentUrl={LICENSE_URL} />;
 }

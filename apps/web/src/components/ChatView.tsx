@@ -3777,20 +3777,14 @@ export default function ChatView(props: ChatViewProps) {
   const composerSurface = (
     <div className="relative">
       <ComposerSurface.Shell contextRow={showComposerContextStrip}>
-        <ComposerSurface.Host
-          inert={queuedRunEdit.isSaving}
-          aria-busy={queuedRunEdit.isSaving}
-        >
+        <ComposerSurface.Host inert={queuedRunEdit.isSaving} aria-busy={queuedRunEdit.isSaving}>
           <div className="relative z-10">
             {showProviderSubagentBar ? (
               <ProviderSubagentBar
                 provider={selectedProviderEntry ?? null}
                 showInstanceBadge={
                   selectedProviderEntry !== undefined &&
-                  shouldShowInstanceBadge(
-                    selectedProviderEntry,
-                    providerInstanceEntries,
-                  )
+                  shouldShowInstanceBadge(selectedProviderEntry, providerInstanceEntries)
                 }
                 modelLabel={providerSubagentModelLabel}
                 effortLabel={providerSubagentEffortLabel}
@@ -3798,10 +3792,7 @@ export default function ChatView(props: ChatViewProps) {
                 onOpenParent={parentThreadLink?.open ?? null}
                 actions={
                   selectedProviderEntry?.driverKind === "antigravity" ? (
-                    <NativeChildWorkDialog
-                      environmentId={environmentId}
-                      threadId={threadId}
-                    />
+                    <NativeChildWorkDialog environmentId={environmentId} threadId={threadId} />
                   ) : null
                 }
               />
@@ -3812,8 +3803,7 @@ export default function ChatView(props: ChatViewProps) {
                 reportedModelSelection={reportedModelSelection}
                 multipleModelSelections={multipleModelSelections}
                 supportsMultipleModels={
-                  serverConfig?.environment.capabilities
-                    .requiredWorktreeBootstrap === true
+                  serverConfig?.environment.capabilities.requiredWorktreeBootstrap === true
                 }
                 onMultipleModelSelectionsChange={setMultipleModelSelectionsStable}
                 composerRef={composerRef}
@@ -3830,12 +3820,8 @@ export default function ChatView(props: ChatViewProps) {
                 activeThread={activeThread}
                 activeThreadRuns={serverProjection?.runs ?? EMPTY_RUNS}
                 readPromptHistory={readPromptHistory}
-                forceExpandedOnMobile={
-                  forceExpandedMobileComposer && isDraftHeroState
-                }
-                projectSelectionRequired={
-                  isLocalDraftThread && activeProject === null
-                }
+                forceExpandedOnMobile={forceExpandedMobileComposer && isDraftHeroState}
+                projectSelectionRequired={isLocalDraftThread && activeProject === null}
                 phase={phase}
                 canSteer={canSteer}
                 canInterrupt={canInterruptRunningThread}
@@ -3875,13 +3861,9 @@ export default function ChatView(props: ChatViewProps) {
                 }
                 sideChatAvailable={sideChat.available}
                 sideChatDisabledReason={sideChatDisabledReason}
-                onFreshSession={
-                  freshSessionCommandAvailable ? armFreshSessionStable : undefined
-                }
+                onFreshSession={freshSessionCommandAvailable ? armFreshSessionStable : undefined}
                 onUsageLimitsCommand={
-                  usageLimitsOffered &&
-                  usageLimitsKey !== null &&
-                  !composerHasNonPromptContent
+                  usageLimitsOffered && usageLimitsKey !== null && !composerHasNonPromptContent
                     ? openUsageLimits
                     : undefined
                 }
@@ -3897,9 +3879,7 @@ export default function ChatView(props: ChatViewProps) {
                 lockedProvider={modelPickerLockedProvider}
                 providerStatuses={providerStatuses as ServerProvider[]}
                 providerCatalogKnown={serverConfig !== null}
-                activeProjectDefaultModelSelection={
-                  activeProjectDefaultModelSelection
-                }
+                activeProjectDefaultModelSelection={activeProjectDefaultModelSelection}
                 activeThreadModelSelection={activeThread?.modelSelection}
                 activeProjectId={activeProject?.id ?? null}
                 projectName={activeProject?.title}
@@ -3909,19 +3889,11 @@ export default function ChatView(props: ChatViewProps) {
                 getShortcutContext={getShortcutContextStable}
                 terminalOpen={Boolean(terminalUiState.terminalOpen)}
                 gitCwd={gitCwd}
-                pullRequestProjectId={
-                  supportsPullRequests ? (activeProject?.id ?? null) : null
-                }
-                pullRequestRepository={
-                  supportsPullRequests ? activeProjectRepository : null
-                }
-                threadPullRequests={
-                  (activeThreadShell ?? activeThread)?.pullRequests
-                }
+                pullRequestProjectId={supportsPullRequests ? (activeProject?.id ?? null) : null}
+                pullRequestRepository={supportsPullRequests ? activeProjectRepository : null}
+                threadPullRequests={(activeThreadShell ?? activeThread)?.pullRequests}
                 onComposerOverlayHeightChange={publishComposerOverlayHeightStable}
-                permissionsShownInStrip={
-                  showComposerContextStrip && !isServerThread
-                }
+                permissionsShownInStrip={showComposerContextStrip && !isServerThread}
                 promptRef={promptRef}
                 composerImagesRef={composerImagesRef}
                 composerFilesRef={composerFilesRef}
@@ -3934,12 +3906,8 @@ export default function ChatView(props: ChatViewProps) {
                 captureDetachedSend={captureDetachedSend}
                 onResume={onComposerResumeStable}
                 onInterrupt={onInterruptStable}
-                onSelectActivePendingUserInputOption={
-                  onSelectActivePendingUserInputOptionStable
-                }
-                onAdvanceActivePendingUserInput={
-                  onAdvanceActivePendingUserInputStable
-                }
+                onSelectActivePendingUserInputOption={onSelectActivePendingUserInputOptionStable}
+                onAdvanceActivePendingUserInput={onAdvanceActivePendingUserInputStable}
                 onDismissActivePendingUserInput={onDismissUserInputStable}
                 onPreviousActivePendingUserInputQuestion={
                   onPreviousActivePendingUserInputQuestionStable
@@ -3957,18 +3925,10 @@ export default function ChatView(props: ChatViewProps) {
                 onExpandImage={onExpandDraftImage}
                 onFileOpen={openFileAttachmentStable}
                 editingQueuedAttachments={queuedRunEdit.editingAttachments}
-                removedEditingQueuedAttachments={
-                  queuedRunEdit.removedEditingAttachments
-                }
-                onRemoveEditingQueuedAttachment={
-                  queuedRunEdit.removeEditingAttachment
-                }
-                onRestoreEditingQueuedAttachment={
-                  queuedRunEdit.restoreEditingAttachment
-                }
-                canMoveEditingQueuedMessageToStash={
-                  queuedRunEdit.canMoveEditToStash
-                }
+                removedEditingQueuedAttachments={queuedRunEdit.removedEditingAttachments}
+                onRemoveEditingQueuedAttachment={queuedRunEdit.removeEditingAttachment}
+                onRestoreEditingQueuedAttachment={queuedRunEdit.restoreEditingAttachment}
+                canMoveEditingQueuedMessageToStash={queuedRunEdit.canMoveEditToStash}
                 onMoveEditingQueuedMessageToStash={queuedRunEdit.removeEditedRun}
               />
             )}
@@ -3999,8 +3959,7 @@ export default function ChatView(props: ChatViewProps) {
                   {...(canOverrideServerThreadEnvMode
                     ? {
                         activeThreadBranchOverride: activeThreadBranch,
-                        onActiveThreadBranchOverrideChange:
-                          setPendingServerThreadBranch,
+                        onActiveThreadBranchOverrideChange: setPendingServerThreadBranch,
                       }
                     : {})}
                   envLocked={envLocked}

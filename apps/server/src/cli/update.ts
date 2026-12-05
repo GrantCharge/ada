@@ -841,8 +841,7 @@ export const runUpdate = Effect.fn("cli.update.run")(function* (input: {
       (error) =>
         Effect.fail(
           new CliUpdateError({
-            reason:
-              `GitHub rejected the provided token while downloading ${APP_NAME}. Check \`--github-token\` (or GH_TOKEN / GITHUB_TOKEN).`,
+            reason: `GitHub rejected the provided token while downloading ${APP_NAME}. Check \`--github-token\` (or GH_TOKEN / GITHUB_TOKEN).`,
             cause: error,
           }),
         ),

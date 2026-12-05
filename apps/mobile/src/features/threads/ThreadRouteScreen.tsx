@@ -597,8 +597,7 @@ function ThreadRouteHeader(
 ) {
   const projects = useProjects();
   const projectGroupingSettings = useMobileProjectGroupingSettings();
-  const { agentName, project, statusLabel, environmentLabel, originLabel, ...headerProps } =
-    props;
+  const { agentName, project, statusLabel, environmentLabel, originLabel, ...headerProps } = props;
   const projectTitle = project
     ? resolveProjectDisplayTitle(project, projects, projectGroupingSettings)
     : null;
