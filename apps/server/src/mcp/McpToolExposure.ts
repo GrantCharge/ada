@@ -10,9 +10,6 @@ export const TOOL_CALL = "tool_call";
 /** Listed first in every mode. Pi's extension declares the same three. */
 const CORE_TOOLS = ["orchestrator_capabilities", "delegate_task", "task_status"];
 
-// Antigravity kept 33.8 KB of tool definitions on a Mac with many skills (52.9 KB on one with few).
-const BUDGETED_LISTING_BYTES = 28_000;
-
 const MAX_RESULTS = 10;
 // Antigravity caps inline MCP tool results around 10 KB; stay comfortably under it so JSON schemas never truncate.
 const MAX_PROXY_SCHEMA_BYTES = 8_000;
@@ -77,9 +74,6 @@ const utf8Bytes = (value: unknown): number => {
   }
 };
 
-const definitionBytes = ({ name, description, inputSchema }: SearchableTool) =>
-  utf8Bytes({ name, description, parameters: inputSchema });
-
 export const make = (
   tools: () => ReadonlyArray<SearchableTool>,
   announceListChanged: () => Effect.Effect<void>,
@@ -92,41 +86,6 @@ export const make = (
         capabilities.has(capability) ? names : [],
       ),
     ]);
-  // Fills the budget smallest-first after the priority tools, so the dropped tail is the same every time.
-  const budgetedListing = (capabilities: ReadonlySet<McpCapability>) => {
-    const priority = priorityTools(capabilities);
-    const candidates = tools().filter(
-      (tool) =>
-        tool.name !== TOOL_SEARCH &&
-        tool.name !== TOOL_CALL &&
-        (tool.isEnabled === undefined || tool.isEnabled()),
-    );
-    const listed = new Set<string>();
-    let bytes = 0;
-    for (const tool of candidates.filter((candidate) => priority.has(candidate.name))) {
-      listed.add(tool.name);
-      bytes += definitionBytes(tool);
-    }
-    const rest = candidates
-      .filter((candidate) => !priority.has(candidate.name))
-      .map((tool) => ({ name: tool.name, bytes: definitionBytes(tool) }))
-      .sort((a, b) => a.bytes - b.bytes || a.name.localeCompare(b.name));
-    for (const tool of rest) {
-      if (bytes + tool.bytes > BUDGETED_LISTING_BYTES) break;
-      listed.add(tool.name);
-      bytes += tool.bytes;
-    }
-    return listed;
-  };
-  const budgeted = new Map<string, ReadonlySet<string>>();
-  const budgetedFor = (capabilities: ReadonlySet<McpCapability>) => {
-    const key = [...capabilities].sort().join(",");
-    const cached = budgeted.get(key);
-    if (cached !== undefined) return cached;
-    const listing = budgetedListing(capabilities);
-    budgeted.set(key, listing);
-    return listing;
-  };
   const loaded = new Map<string, Set<string>>();
   const load = (providerSessionId: string, names: ReadonlyArray<string>) => {
     const listed = loaded.get(providerSessionId) ?? new Set<string>();
@@ -199,12 +158,10 @@ export const make = (
       return found.map(({ name, description }) => ({ name, description }));
     }),
     isListed: (session, mode, tool) =>
-      mode === "budgeted"
-        ? budgetedFor(session.capabilities).has(tool)
-        : tool === TOOL_SEARCH ||
-          priorityTools(session.capabilities).has(tool) ||
-          (mode === "deferred-proxy"
-            ? tool === TOOL_CALL
-            : loaded.get(session.providerSessionId)?.has(tool) === true),
+      tool === TOOL_SEARCH ||
+      priorityTools(session.capabilities).has(tool) ||
+      (mode === "deferred-proxy"
+        ? tool === TOOL_CALL
+        : loaded.get(session.providerSessionId)?.has(tool) === true),
   });
 };

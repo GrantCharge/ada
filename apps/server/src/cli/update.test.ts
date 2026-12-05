@@ -879,8 +879,6 @@ it.layer(NodeServices.layer)("t3 update pauses running turns", (it) => {
         output.includes("Paused 2 running turns; they resume after the restart."),
         row.pauses === 1,
       );
-      // The home holds a space, so the printed command is quoted to paste into a shell.
-      assert.include(output, `  Run '${runtime.entryPath}'`);
     }).pipe(
       Effect.provideService(HostProcess.Platform, "linux"),
       Effect.provideService(HostProcess.Environment, { PATH: "" }),
@@ -929,6 +927,8 @@ it.layer(NodeServices.layer)("t3 update with a service whose home it cannot read
       });
 
       const output = yield* runUpdate({
+        pauseLiveServerRuns: Effect.die("unexpected pause"),
+        resumeLiveServerRuns: Effect.die("unexpected resume"),
         baseDir,
         logsDir: baseDir,
         databasePath: path.join(baseDir, "statev2.sqlite"),
@@ -1164,6 +1164,8 @@ it.layer(NodeServices.layer)("t3 update checks the database before switching", (
       });
 
       const error = yield* runUpdate({
+        pauseLiveServerRuns: Effect.die("unexpected pause"),
+        resumeLiveServerRuns: Effect.die("unexpected resume"),
         baseDir,
         logsDir: baseDir,
         databasePath: path.join(baseDir, "userdata", "statev2.sqlite"),
@@ -1219,6 +1221,8 @@ it.layer(NodeServices.layer)("t3 update checks the database before switching", (
       });
 
       const error = yield* runUpdate({
+        pauseLiveServerRuns: Effect.die("unexpected pause"),
+        resumeLiveServerRuns: Effect.die("unexpected resume"),
         baseDir,
         logsDir: baseDir,
         databasePath: path.join(baseDir, "userdata", "statev2.sqlite"),

@@ -7,24 +7,20 @@ import type {
 import type * as Effect from "effect/Effect";
 
 /**
- * Sent by MCP clients that cannot list every tool. `"deferred"` lists a core set plus
+ * Sent by MCP clients that cannot defer tools themselves. `"deferred"` lists a core set plus
  * `tool_search` (for clients that reload on `notifications/tools/list_changed`); `"deferred-proxy"`
  * keeps a fixed core set plus `tool_search` (with schemas) and `tool_call` (for clients that
- * freeze their toolbox per turn). `"budgeted"`: the client drops tools past a size budget, so T3
- * lists only what fits, most important first.
+ * freeze their toolbox per turn).
  */
 export const MCP_TOOL_EXPOSURE_HEADER = "t3-tool-exposure";
 
-export type McpToolExposureMode = "deferred" | "deferred-proxy" | "budgeted";
-
-export const isMcpToolExposureMode = (value: unknown): value is McpToolExposureMode =>
-  value === "deferred" || value === "deferred-proxy" || value === "budgeted";
+export type McpToolExposureMode = "deferred" | "deferred-proxy";
 
 export function parseMcpToolExposureMode(
   value: string | undefined,
 ): McpToolExposureMode | undefined {
   const trimmed = value?.trim();
-  return isMcpToolExposureMode(trimmed) ? trimmed : undefined;
+  return trimmed === "deferred" || trimmed === "deferred-proxy" ? trimmed : undefined;
 }
 
 /**

@@ -15,6 +15,7 @@ import {
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as Sqlite from "../persistence/Sqlite.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as CommandReceiptStore from "./CommandReceiptStore.ts";
@@ -41,7 +42,7 @@ const adapter = {
 const database = Sqlite.layerMemory;
 const testLayer = Layer.mergeAll(
   database,
-  projectionLayer.pipe(Layer.provide(database)),
+  projectionLayer.pipe(Layer.provide(Layer.merge(database, NodeCrypto.layer))),
   ProviderReplayHarness.layerWithRegistry(
     { name: "parent-relationship" },
     ProviderAdapterRegistry.layerFromAdapters([adapter]),
@@ -253,9 +254,8 @@ it.effect("startup repair records the kind of legacy rows and keeps every thread
     yield* legacySpawned({ id: "native", owner: "captain", creationSource: "provider" });
     // Moved under another chat before subagents were locked: nesting is a child.
     yield* legacySpawned({ id: "moved", owner: "captain", parent: "dragged-to" });
-    // Owner since deleted: no Lineage left to appear in. Deleting an owner
-    // detaches the subagents that point at it at once; older rows without the
-    // pointer are left for startup.
+    // Owner since deleted: deleting an owner deletes the subagents its lineage
+    // names, with or without the top-level pointer.
     yield* create("gone");
     yield* legacySpawned({ id: "detached", owner: "gone" });
     yield* legacySpawned({ id: "orphan", owner: "gone", parent: null });
@@ -264,7 +264,8 @@ it.effect("startup repair records the kind of legacy rows and keeps every thread
       commandId: CommandId.make("delete:gone"),
       threadId: ThreadId.make("gone"),
     });
-    assert.isNull(yield* kindOf("detached"));
+    assert.equal(yield* kindOf("detached"), "missing");
+    assert.equal(yield* kindOf("orphan"), "missing");
     // A plain legacy child reads correctly through the fallback and is left alone.
     yield* create("plain-child", { parent: "captain" });
 
@@ -272,9 +273,7 @@ it.effect("startup repair records the kind of legacy rows and keeps every thread
     const repaired = yield* orchestrator.repairThreadParents;
     assert.deepEqual(
       [...repaired].toSorted(),
-      ["helper", "moved", "native", "orphan", "pointerless", "randy-review"].map((id) =>
-        ThreadId.make(id),
-      ),
+      ["helper", "moved", "native", "pointerless", "randy-review"].map((id) => ThreadId.make(id)),
     );
 
     assert.equal(yield* kindOf("randy-review"), "child");
@@ -285,8 +284,6 @@ it.effect("startup repair records the kind of legacy rows and keeps every thread
     assert.equal((yield* thread("pointerless")).parentThreadId, "captain");
     assert.equal(yield* kindOf("moved"), "child");
     assert.equal((yield* thread("moved")).parentThreadId, "dragged-to");
-    assert.isNull(yield* kindOf("orphan"));
-    assert.isNull((yield* thread("orphan")).parentThreadId ?? null);
     assert.equal(yield* kindOf("plain-child"), "child");
     // Idempotent: a second start finds nothing to do.
     assert.deepEqual(yield* orchestrator.repairThreadParents, []);

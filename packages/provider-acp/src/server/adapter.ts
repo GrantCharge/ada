@@ -492,11 +492,6 @@ export interface AcpAdapterV2Flavor {
   >["_meta"];
   readonly mcpOverHttp?: boolean;
   /**
-   * How T3 lists its MCP tools to an agent that cannot take all of them; see
-   * MCP_TOOL_EXPOSURE_HEADER. Wins over `deferMcpTools`.
-   */
-  readonly mcpToolExposure?: McpProviderSession.McpToolExposureMode;
-  /**
    * The agent has no tool search of its own, so T3 lists optional tools on demand.
    * `"proxy"` keeps a fixed core set plus `tool_search` and `tool_call` for agents that freeze tools per turn.
    */
@@ -1188,7 +1183,7 @@ interface AcpMcpContext {
   readonly processEnvironment?: NodeJS.ProcessEnv;
   readonly endpoint?: string;
   readonly authorization?: string;
-  /** Proxy and budgeted modes reach the stdio and MCP-over-ACP bridges; Copilot lists every tool there. */
+  /** Only proxy mode reaches the stdio and MCP-over-ACP bridges; Copilot lists every tool there. */
   readonly bridgeToolExposure?: McpProviderSession.McpToolExposureMode;
 }
 
@@ -1198,11 +1193,6 @@ function mcpToolExposureMode(
   if (deferMcpTools === "proxy") return "deferred-proxy";
   return deferMcpTools === true ? "deferred" : undefined;
 }
-
-const flavorMcpToolExposure = (
-  flavor: Pick<AcpAdapterV2Flavor, "mcpToolExposure" | "deferMcpTools">,
-): McpProviderSession.McpToolExposureMode | undefined =>
-  flavor.mcpToolExposure ?? mcpToolExposureMode(flavor.deferMcpTools);
 
 // A GUI-subsystem executable (packaged Windows desktop) does not hold the console, so PowerShell
 // neither waits for it nor captures its output or exit code; cmd.exe running a batch file does.
@@ -2684,7 +2674,7 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
             undefined,
             self,
             flavor.mcpOverHttp,
-            flavorMcpToolExposure(flavor),
+            mcpToolExposureMode(flavor.deferMcpTools),
             callLauncher,
           ),
         )
@@ -2695,7 +2685,7 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
             session,
             self,
             flavor.mcpOverHttp,
-            flavorMcpToolExposure(flavor),
+            mcpToolExposureMode(flavor.deferMcpTools),
             callLauncher,
             (server, command) => commands.get(server) ?? command,
           );
@@ -10953,7 +10943,7 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
           sessionId: string,
         ) {
           const mcpSession = yield* mcpSessions.read(turnInput.threadId);
-          const toolExposure = flavorMcpToolExposure(flavor);
+          const toolExposure = mcpToolExposureMode(flavor.deferMcpTools);
           const instructionState = {
             interactionMode: turnInput.runtimePolicy.interactionMode,
             hasT3Mcp: mcpSession !== undefined,

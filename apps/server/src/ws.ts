@@ -1917,13 +1917,10 @@ export const layerWsRpc = (
               options.catalogDigests,
             )
           : commandProviders;
-        const settings = ServerSettings.redactServerSettingsForClient(
-          currentSettings,
-          {
-            ...settingsClient,
-            agentSkillBodiesOnDemand: options.agentSkillBodiesOnDemand === true,
-          },
-        );
+        const settings = ServerSettings.redactServerSettingsForClient(currentSettings, {
+          ...settingsClient,
+          agentSkillBodiesOnDemand: options.agentSkillBodiesOnDemand === true,
+        });
         const discovery = yield* resolveOpenDiscoveryForConfig({
           editors: options.deferOpenDiscovery
             ? Effect.succeed([])
@@ -4135,10 +4132,14 @@ const provideWsRpcDependencies = <A, E, R>(
     Layer.provide(Layer.succeed(ServerSelfUpdate.ServerSelfUpdate, serverSelfUpdate)),
     // One server-lifetime service means clients share the same PR caches, and a WS
     // mutation invalidates the HTTP diff cache that every client reads from.
-    Layer.provide(Layer.succeed(PullRequestService.PullRequestService, pullRequests)),
-    Layer.provide(Layer.succeed(IssueService.IssueService, issues)),
-    Layer.provide(Layer.succeed(ThreadIssueService.ThreadIssueService, threadIssues)),
-    Layer.provide(Layer.succeed(IssueTrackerConnections.IssueTrackerConnections, issueTrackers)),
+    Layer.provide(
+      Layer.mergeAll(
+        Layer.succeed(PullRequestService.PullRequestService, pullRequests),
+        Layer.succeed(IssueService.IssueService, issues),
+        Layer.succeed(ThreadIssueService.ThreadIssueService, threadIssues),
+        Layer.succeed(IssueTrackerConnections.IssueTrackerConnections, issueTrackers),
+      ),
+    ),
     Layer.provide(OtlpEndpointCheck.layer),
     Layer.provide(PushRegistrations.layer),
     Layer.provide(

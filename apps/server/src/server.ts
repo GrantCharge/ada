@@ -1010,8 +1010,7 @@ const layerMakeRoutes = Layer.mergeAll(
   Layer.provide(ServerSelfUpdate.layer.pipe(Layer.provide(layerDesktopAppUpdate))),
   Layer.provide(ProviderMaintenanceRunner.layer),
   Layer.provide(layerCommandReadiness),
-  Layer.provide(ServerHttp.layerBrowserApiCors),
-  Layer.provide(ServerHttp.layerHttpCompression),
+  Layer.provide(Layer.merge(ServerHttp.layerBrowserApiCors, ServerHttp.layerHttpCompression)),
 );
 
 const layerMakeServer = Layer.unwrap(

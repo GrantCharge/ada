@@ -969,11 +969,9 @@ const registerImageTool = Effect.fn("McpHttpServer.registerImageTool")(function*
             onFailure: imageToolFailure(tool.name, operation, failureText),
             onSuccess: ({ encodedResult }) => {
               const { screenshot, ...rest } = encodedResult as ImageToolResult;
-              const pixels = screenshot === undefined ? undefined : screenshot.data;
-              const metadata =
-                screenshot === undefined
-                  ? rest
-                  : { ...rest, screenshot: { ...screenshot, data: undefined } };
+              const { data: pixels, ...shown } = screenshot ?? {};
+              // Omitted, not undefined: an undefined key is not JSON, and tool_call re-encodes this.
+              const metadata = screenshot === undefined ? rest : { ...rest, screenshot: shown };
               return Effect.succeed(
                 new McpSchema.CallToolResult({
                   isError: false,
@@ -1716,8 +1714,7 @@ const registerToolCall = Effect.fn("McpHttpServer.registerToolCall")(function* (
   yield* server.addTool({
     tool: new McpSchema.Tool({
       name: McpToolExposure.TOOL_CALL,
-      description:
-        `Invoke any ${APP_NAME} MCP tool by exact name (find schemas with tool_search first).`,
+      description: `Invoke any ${APP_NAME} MCP tool by exact name (find schemas with tool_search first).`,
       inputSchema: {
         type: "object",
         properties: {
@@ -1832,9 +1829,9 @@ const registerToolCall = Effect.fn("McpHttpServer.registerToolCall")(function* (
 
 /**
  * A provider session that sends `MCP_TOOL_EXPOSURE_HEADER` lists the core tools and its own
- * capability tools first: `deferred` adds what its `tool_search` calls loaded, `deferred-proxy`
- * adds `tool_call`, and `budgeted` adds the rest up to a size the client keeps. Calls are never
- * gated, and every other client lists everything but `tool_search` and `tool_call`.
+ * capability tools first: `deferred` adds what its `tool_search` calls loaded and `deferred-proxy`
+ * adds `tool_call`. Calls are never gated, and every other client lists everything but
+ * `tool_search` and `tool_call`.
  */
 const layerDeferredListing = McpServer.visibility(
   Effect.gen(function* () {

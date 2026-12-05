@@ -3431,13 +3431,14 @@ it.effect("GitVcsDriver detects a repository while git waits on a privacy prompt
           : ".git\n";
     const spawner = ChildProcessSpawner.make((command) => {
       const args = (command as unknown as { readonly args: ReadonlyArray<string> }).args;
+      const exitCode = (
+        args.includes("--is-inside-work-tree") ? Deferred.await(consent) : Effect.void
+      ).pipe(Effect.as(ChildProcessSpawner.ExitCode(0)));
       return Effect.succeed(
         ChildProcessSpawner.makeHandle({
           pid: ChildProcessSpawner.ProcessId(1),
-          exitCode: (args.includes("--is-inside-work-tree")
-            ? Deferred.await(consent)
-            : Effect.void
-          ).pipe(Effect.as(ChildProcessSpawner.ExitCode(0))),
+          exitCode,
+          exitStatus: Effect.map(exitCode, (code) => ({ _tag: "Exited" as const, code })),
           isRunning: Effect.succeed(false),
           kill: () => Effect.void,
           unref: Effect.succeed(Effect.void),

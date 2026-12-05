@@ -338,13 +338,12 @@ export const AntigravityDriver: ProviderDriver<
     );
     const classifyModels = (draft: ServerProviderDraft) =>
       Effect.all([currentCatalog, managedRuntimeState, updateChecksEnabled]).pipe(
-        Effect.map(([catalog, state, checksEnabled]) =>
-          withVersionAdvisory(
-            stampIdentity(ModelCatalog.applyModelCatalog(draft, catalog)),
-            checksEnabled ? state : undefined,
-            updateManagedRuntime,
-          ),
-        ),
+        Effect.map(([catalog, state, checksEnabled]) => {
+          const stamped = stampIdentity(ModelCatalog.applyModelCatalog(draft, catalog));
+          if (checksEnabled) return withVersionAdvisory(stamped, state, updateManagedRuntime);
+          const { versionAdvisory: _hidden, ...withoutAdvisory } = stamped;
+          return withoutAdvisory;
+        }),
       );
 
     const prepareSpawn = Effect.fn("AntigravityDriver.prepareSpawn")(function* (

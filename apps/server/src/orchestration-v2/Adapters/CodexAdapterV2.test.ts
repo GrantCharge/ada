@@ -172,12 +172,16 @@ describe("CodexAdapterV2 runtime policy", () => {
         });
 
       const sharing = yield* build(true);
-      const sharingInstructions = sharing.additionalContext?.["t3_code_orchestration_01"]?.value;
-      assert.include(sharingInstructions, "Use `delegate_task` for subagents");
-      assert.notInclude(sharingInstructions, "spawn_agent");
+      // Ada's subagent guidance is the second section.
+      const sharingInstructions = sharing.additionalContext?.["t3_code_orchestration_02"]?.value;
+      assert.include(sharingInstructions, "including when the child uses your provider and model");
+      assert.notInclude(sharingInstructions, "native subagent tools");
 
       const local = yield* build(false);
-      assert.include(local.additionalContext?.["t3_code_orchestration_01"]?.value, "spawn_agent");
+      assert.include(
+        local.additionalContext?.["t3_code_orchestration_02"]?.value,
+        "native subagent tools",
+      );
     }),
   );
 
@@ -6294,6 +6298,7 @@ describe("CodexAdapterV2 post-settle continuation", () => {
           undefined,
           undefined,
           undefined,
+          undefined,
           Effect.succeed<ReadonlyArray<ServerProviderModel>>([
             {
               slug: CODEX_TEST_MODEL_SELECTION.model,
@@ -8255,6 +8260,7 @@ describe("CodexAdapterV2 post-settle continuation", () => {
           undefined,
           undefined,
           undefined,
+          undefined,
           (entry) =>
             entry.label === "error/retry/draft-1"
               ? Deferred.succeed(ready, undefined).pipe(Effect.andThen(Deferred.await(release)))
@@ -9475,6 +9481,7 @@ describe("CodexAdapterV2 post-settle continuation", () => {
               : []),
           ],
         }),
+        undefined,
         undefined,
         undefined,
         undefined,

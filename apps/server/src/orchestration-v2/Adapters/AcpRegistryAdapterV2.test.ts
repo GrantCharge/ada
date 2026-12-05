@@ -1668,7 +1668,7 @@ describe("AcpRegistryAdapterV2", () => {
           ],
         },
       ];
-      const stdio = (authorization: string, toolExposure?: string) => [
+      const stdio = (authorization: string) => [
         {
           name: "t3-code",
           command: selfInvocation.command,
@@ -1677,9 +1677,6 @@ describe("AcpRegistryAdapterV2", () => {
             { name: "ELECTRON_RUN_AS_NODE", value: "1" },
             { name: "T3_ACP_MCP_ENDPOINT", value: endpoint },
             { name: "T3_ACP_MCP_AUTHORIZATION", value: authorization },
-            ...(toolExposure === undefined
-              ? []
-              : [{ name: "T3_ACP_MCP_TOOL_EXPOSURE", value: toolExposure }]),
           ],
         },
       ];
@@ -1697,8 +1694,8 @@ describe("AcpRegistryAdapterV2", () => {
         { new: acp, load: acp },
       );
       assert.deepEqual(yield* sessionMcpServers({ agentId: "github-copilot-cli" }), {
-        new: stdio("Bearer opened-token", "deferred"),
-        load: stdio("Bearer rotated-token", "deferred"),
+        new: stdio("Bearer opened-token"),
+        load: stdio("Bearer rotated-token"),
       });
       assert.deepEqual(yield* sessionMcpServers({ agentId: "gemini" }, { T3_ACP_MCP_HTTP: "1" }), {
         new: stdio("Bearer opened-token"),
@@ -1741,18 +1738,6 @@ describe("AcpRegistryAdapterV2", () => {
         new: stdio("Bearer opened-token"),
         load: stdio("Bearer rotated-token"),
       });
-      // Antigravity drops the largest tools past its budget, so T3 lists what fits.
-      assert.deepEqual(
-        yield* sessionMcpServers({
-          source: "local",
-          commandPath: "/usr/local/bin/agy",
-          commandArgs: ["acp"],
-        }),
-        {
-          new: stdio("Bearer opened-token", "budgeted"),
-          load: stdio("Bearer rotated-token", "budgeted"),
-        },
-      );
       // Any other local agent keeps the stdio bridge.
       assert.deepEqual(
         yield* sessionMcpServers(

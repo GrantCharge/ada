@@ -409,6 +409,8 @@ it.effect(
           getThreadSnapshotWindow: () => Effect.die("unused getThreadSnapshotWindow"),
           getDelegatedChildControls: () => Effect.die("unused getDelegatedChildControls"),
           getPullRequestSnapshot: () => Effect.die("unused getPullRequestSnapshot"),
+          listLiveNestedThreads: () => Effect.die("unused listLiveNestedThreads"),
+          hasProviderThread: () => Effect.die("unused hasProviderThread"),
         }),
       );
       const layerSessionManager = layerSessions(oldSessionId, runtime);

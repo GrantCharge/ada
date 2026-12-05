@@ -174,12 +174,12 @@ it.effect("a computer session lists every computer tool within what Antigravity 
           ),
         );
 
-    const budgeted = listed("budgeted", ["orchestration", "computer"]);
-    expect(budgeted.map((tool) => tool.name)).toEqual(
+    const proxied = listed("deferred-proxy", ["orchestration", "computer"]);
+    expect(proxied.map((tool) => tool.name)).toEqual(
       expect.arrayContaining(["orchestrator_capabilities", "delegate_task", ...COMPUTER_TOOLS]),
     );
     // Antigravity kept 33.8 KB of these definitions on a Mac with many skills and dropped the rest.
-    const definitionBytes = budgeted
+    const definitionBytes = proxied
       .map(({ name, description, inputSchema }) =>
         utf8Bytes(JSON.stringify({ name, description, parameters: inputSchema })),
       )
@@ -207,9 +207,9 @@ it.effect(
         .filter(({ tool }) => tool._meta?.["anthropic/alwaysLoad"] !== undefined)
         .map(({ tool }) => [tool.name, tool._meta]);
       expect(alwaysLoad).toEqual([
-        ["t3_background_wait", { "anthropic/alwaysLoad": true }],
         ["request_secret", { "anthropic/alwaysLoad": true }],
         ["send_to_user", { "anthropic/alwaysLoad": true }],
+        ["t3_background_wait", { "anthropic/alwaysLoad": true }],
       ]);
     }).pipe(Effect.provide(layerAdvertisedTools)),
 );

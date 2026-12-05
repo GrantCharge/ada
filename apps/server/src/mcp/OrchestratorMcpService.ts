@@ -4307,7 +4307,7 @@ const make = Effect.gen(function* () {
           environmentId: scope.environmentId,
           threadId: input.threadId,
           runId: reading.shell.latestRunId,
-          status: listedThreadStatus(reading.shell),
+          status: threadStatus(reading.shell),
           timedOut: !changed,
           cursor: changed ? childAttentionCursor(reading.attention) : input.cursor,
           items: changed

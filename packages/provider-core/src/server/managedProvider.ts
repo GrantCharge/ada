@@ -50,11 +50,13 @@ function withUsageLimits(
 
 // A probe cannot know the latest version, so until enrichment looks it up again, keep the last
 // answer for the same installed version. Otherwise known updates blink out on every recheck.
+// A provider that reports its runtime source sets its own advisory in the probe, so its absence is final.
 function keepKnownLatestVersion(previous: ServerProvider, probed: ServerProvider): ServerProvider {
   const known = previous.versionAdvisory;
   const currentVersion =
     probed.installedVersion !== undefined ? probed.installedVersion : probed.version;
-  return probed.enabled &&
+  return probed.runtimeSource === undefined &&
+    probed.enabled &&
     probed.installed &&
     known?.latestVersion &&
     !probed.versionAdvisory?.latestVersion &&

@@ -17,6 +17,7 @@ import * as Fiber from "effect/Fiber";
 import * as TestClock from "effect/testing/TestClock";
 import * as Option from "effect/Option";
 import * as Layer from "effect/Layer";
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 
 import * as Sqlite from "../persistence/Sqlite.ts";
 import { CodexProviderCapabilitiesV2 } from "../orchestration-v2/Adapters/CodexAdapterV2.ts";
@@ -44,7 +45,7 @@ const adapter = {
 const database = Sqlite.layerMemory;
 const runtime = Layer.mergeAll(
   database,
-  projectionLayer.pipe(Layer.provide(database)),
+  projectionLayer.pipe(Layer.provide(Layer.merge(database, NodeCrypto.layer))),
   ProviderReplayHarness.layerWithRegistry(
     { name: "thread-tasks" },
     ProviderAdapterRegistry.layerFromAdapters([adapter]),
