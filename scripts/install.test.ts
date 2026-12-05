@@ -379,13 +379,13 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("install.sh t3 
     }
   });
 
-  it("prints a shell-ready launcher command when another t3 runs first", async () => {
+  it("prints a shell-ready launcher command when another ada runs first", async () => {
     const root = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "t3-install-shadow-"));
     try {
       const otherBin = NodePath.join(root, "old-bin");
       const binDir = NodePath.join(root, "new bin");
       await NodeFSP.mkdir(otherBin, { recursive: true });
-      await NodeFSP.writeFile(NodePath.join(otherBin, "t3"), "#!/bin/sh\n", { mode: 0o755 });
+      await NodeFSP.writeFile(NodePath.join(otherBin, "ada"), "#!/bin/sh\n", { mode: 0o755 });
       const shadowed = await installOver({
         script: "install.sh",
         home: NodePath.join(root, "home"),
@@ -393,7 +393,7 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("install.sh t3 
         env: { HOME: root, PATH: `${otherBin}:${binDir}:/usr/bin:/bin` },
       });
       expect(shadowed.code, shadowed.output).toBe(0);
-      expect(shadowed.output).toContain(`so run '${binDir}/t3' to use this one.`);
+      expect(shadowed.output).toContain(`so run '${binDir}/ada' to use this one.`);
     } finally {
       await NodeFSP.rm(root, { recursive: true, force: true });
     }
