@@ -1898,23 +1898,6 @@ effectIt.effect("keeps a compaction prompt exact so the adapter recognizes it", 
   }),
 );
 
-effectIt.effect(
-  "fails an agent turn whose instructions are missing instead of running without them",
-  () =>
-    Effect.gen(function* () {
-      const harness = makeLocalCommandHarness({
-        text: "Continue",
-        previousTurn: { runStatus: "completed", turnStatus: "completed" },
-        profileContent: null,
-      });
-
-      const exit = yield* Effect.exit(harness.start);
-
-      expect(exit._tag).toBe("Failure");
-      expect(harness.startRootRun).not.toHaveBeenCalled();
-    }),
-);
-
 function layerStartEffectWorker(
   harness: ReturnType<typeof makeLocalCommandHarness>,
   control: Partial<ProviderTurnControlService.ProviderTurnControlServiceV2["Service"]> = {},
@@ -2057,6 +2040,36 @@ effectIt.effect("retries a failed settlement past the start budget until it is p
     expect(harness.projection().turnItems).toHaveLength(1);
   }).pipe(Effect.provide(layerStartEffectWorker(harness)));
 });
+
+effectIt.effect(
+  "fails an agent turn whose instructions are missing instead of running without them",
+  () => {
+    const harness = makeLocalCommandHarness({
+      text: "Continue",
+      previousTurn: { runStatus: "completed", turnStatus: "completed" },
+      profileContent: null,
+    });
+
+    return Effect.gen(function* () {
+      const worker = yield* EffectWorker.OrchestrationEffectWorkerV2;
+      const { storedEffect } = yield* enqueueStart(harness.projection());
+      expect(yield* worker.drain()).toBe(1);
+      expect(yield* storedEffect).toMatchObject({ status: "pending", attemptCount: 1 });
+      expect(harness.projection().runs.at(-1)?.status).toBe("starting");
+
+      yield* TestClock.adjust("100 millis");
+      expect(yield* worker.drain()).toBe(1);
+      expect(yield* storedEffect).toMatchObject({ status: "succeeded", attemptCount: 2 });
+      expect(harness.projection().runs.at(-1)?.status).toBe("failed");
+      expect(harness.projection().turnItems.at(-1)).toMatchObject({
+        type: "error",
+        title: "Turn failed to start",
+        failure: { message: "Agent profile content sha256:agent is missing." },
+      });
+      expect(harness.startRootRun).not.toHaveBeenCalled();
+    }).pipe(Effect.provide(layerStartEffectWorker(harness)));
+  },
+);
 
 effectIt.effect.each(["interrupt", "start"] as const)(
   "keeps a failed restart %s separate from starting-run settlement",
