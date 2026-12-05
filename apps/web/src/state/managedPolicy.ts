@@ -1,4 +1,4 @@
-import { msg } from "gt-react";
+import { msg, useMessages } from "gt-react";
 import { m, type MessageResolver } from "../i18n/messages";
 import type {
   EnvironmentId,
@@ -44,20 +44,29 @@ export function firstManagedDenial(
  */
 export function usageDataNotice(
   config: Pick<ServerConfig, "telemetryEnabled"> | undefined,
+  resolve: MessageResolver = m,
 ): string {
   switch (config?.telemetryEnabled) {
     case false:
-      return `${APP_NAME} doesn't collect usage data.`;
+      return resolve(msg`${{ appName: APP_NAME }} doesn't collect usage data.`);
     case true:
-      return "This server sends anonymous usage data because T3CODE_TELEMETRY_ENABLED is on. Update it to stop.";
+      return resolve(
+        msg("This server sends anonymous usage data because T3CODE_TELEMETRY_ENABLED is on. Update it to stop."),
+      );
     default:
-      return "This server may send anonymous usage data. Update it, or set T3CODE_TELEMETRY_ENABLED=false on it.";
+      return resolve(
+        msg("This server may send anonymous usage data. Update it, or set T3CODE_TELEMETRY_ENABLED=false on it."),
+      );
   }
 }
 
 export function useUsageDataNotice(environmentId: EnvironmentId | null | undefined): string {
   const serverConfigs = useServerConfigs();
-  return usageDataNotice(environmentId == null ? undefined : serverConfigs.get(environmentId));
+  const resolve = useMessages();
+  return usageDataNotice(
+    environmentId == null ? undefined : serverConfigs.get(environmentId),
+    resolve,
+  );
 }
 
 export interface ManagedInstanceLocks {
@@ -84,6 +93,6 @@ export function managedInstanceLocks(
     configKeys: fieldsUnder("config."),
     environmentNames: fieldsUnder("environment."),
     wholeEnvironment: paths.includes("environment"),
-    reason: resolve(msg("Managed by {organization}.", { organization: policy.organization })),
+    reason: resolve(msg`Managed by ${{ organization: policy.organization }}.`),
   };
 }

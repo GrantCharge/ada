@@ -16,7 +16,12 @@ import * as DatabaseMaintenance from "../persistence/DatabaseMaintenance.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import * as ServerShutdown from "../serverShutdown.ts";
 import * as AutomaticPort from "./automaticPort.ts";
-import { type CliServerFlags, resolveServerConfig, sharedServerCommandFlags } from "./config.ts";
+import {
+  type CliServerFlags,
+  normalizeServerCwdArgument,
+  resolveServerConfig,
+  sharedServerCommandFlags,
+} from "./config.ts";
 
 const encodeCommand = Schema.encodeEffect(Schema.fromJsonString(Schema.String));
 
@@ -69,7 +74,7 @@ const runServerCommand = Effect.fnUntraced(function* (
 
 export const runDefaultServerCommand = Effect.fnUntraced(function* (flags: CliServerFlags) {
   if (Option.isSome(flags.cwd)) {
-    const cwd = flags.cwd.value.trim();
+    const cwd = yield* normalizeServerCwdArgument(flags.cwd.value);
     const fs = yield* FileSystem.FileSystem;
     const platform = yield* HostProcess.Platform;
     const explicitPath =

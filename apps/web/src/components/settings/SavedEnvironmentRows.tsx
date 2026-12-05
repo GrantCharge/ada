@@ -1,8 +1,13 @@
-import { msg, T, useGT, useMessages } from "gt-react";
+import { msg, T, useGT, useMessages, plural, part } from "gt-react";
 import { m, type MessageResolver } from "../../i18n/messages";
 
 import { SessionPermissions } from "./SessionPermissions";
-import { ChevronRightIcon, ChevronsLeftRightEllipsisIcon, RouteIcon } from "lucide-react";
+import {
+  ChevronRightIcon,
+  ChevronsLeftRightEllipsisIcon,
+  PencilIcon,
+  RouteIcon,
+} from "lucide-react";
 import { useAtomValue } from "@effect/atom-react";
 import { type ReactNode, useState } from "react";
 import { type EnvironmentId, resolveEnvironmentMachineKind } from "@t3tools/contracts";
@@ -13,12 +18,15 @@ import {
   connectionStatusText,
   environmentMcpUrl,
   lastSeenLabel,
+  localEnvironmentMcpUrl,
+  type ConnectionCatalogEntry,
 } from "@t3tools/client-runtime/connection";
 
 import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
 import { cn } from "../../lib/utils";
 import { EnvironmentActionsMenu } from "./EnvironmentActionsMenu";
 import { EnvironmentRoutesList } from "./EnvironmentRoutesList";
+import { RenameEnvironmentDialog } from "./RenameEnvironmentDialog";
 import {
   ConnectionDiagnosisPanel,
   ConnectionDiagnosisSummary,
@@ -38,7 +46,11 @@ import {
   supportsDesktopAppUpdate,
 } from "~/versionSkew";
 import { environmentCatalog } from "~/connection/catalog";
+import { isLoopbackHostname } from "~/environments/primary/target";
 import type { EnvironmentPresentation } from "~/state/environments";
+import { SettingsRow } from "./settingsLayout";
+import { useSearchableSetting } from "./settingsSearch";
+import { Button } from "../ui/button";
 import { APP_VERSION } from "~/branding";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { serverEnvironment } from "~/state/server";
@@ -79,19 +91,17 @@ function savedBackendStatus(
   readonly tone: "muted" | "error";
 } {
   if (!environment.entry.enabled && environment.connection.phase !== "unsupported")
-    return { text: "Off in this app", tone: "muted" };
+    return { text: resolve(msg("Off in this app")), tone: "muted" };
   const { connection } = environment;
   const error = connectionErrorText(connection, resolve);
   switch (connection.phase) {
     case "connected":
       return { text: resolve(msg("Connected")), tone: "muted" };
     case "connecting":
-      return { text: "Connecting…", tone: "muted" };
+      return { text: resolve(msg("Connecting…")), tone: "muted" };
     case "reconnecting":
       return {
-        text: error
-          ? resolve(msg("Reconnecting: {error}", { error }))
-          : resolve(msg("Reconnecting")),
+        text: error ? resolve(msg`Reconnecting: ${{ error }}`) : resolve(msg("Reconnecting")),
         tone: "error",
       };
     case "unsupported":
@@ -100,7 +110,7 @@ function savedBackendStatus(
       if (connection.needsPairing === true) return { text: "Needs pairing again", tone: "error" };
       return {
         text: error
-          ? resolve(msg("Connection failed: {error}", { error }))
+          ? resolve(msg`Connection failed: ${{ error }}`)
           : resolve(msg("Connection failed")),
         tone: "error",
       };
@@ -108,13 +118,42 @@ function savedBackendStatus(
       return {
         text:
           connection.lastConnectedAt === undefined
-            ? "Offline"
-            : `Offline · ${lastSeenLabel(connection.lastConnectedAt, Date.now())}`,
+            ? resolve(msg("Offline"))
+            : resolve(
+                msg`Offline · ${{ lastSeen: lastSeenLabel(connection.lastConnectedAt, Date.now()) }}`,
+              ),
         tone: "muted",
       };
     case "available":
       return { text: resolve(msg("Not connected")), tone: "muted" };
   }
+}
+
+function useCopyMcpUrl() {
+  const gt = useGT();
+  return useCopyToClipboard<{ url: string }>({
+    target: {
+      target: "MCP URL",
+      unavailableMessage: msg("Clipboard API is unavailable while copying MCP URL."),
+      failureMessage: msg("Failed to copy MCP URL to the clipboard."),
+    },
+    onCopy: ({ url }) => {
+      toastManager.add({
+        type: "success",
+        title: gt`MCP URL copied`,
+        description: gt`Add it to an agent, e.g. claude mcp add --transport http t3 ${{ url }}`,
+      });
+    },
+    onError: (error) => {
+      toastManager.add(
+        stackedThreadToast({
+          type: "error",
+          title: gt`Could not copy MCP URL`,
+          description: error.message,
+        }),
+      );
+    },
+  });
 }
 
 export function SavedBackendListRow({
@@ -131,6 +170,7 @@ export function SavedBackendListRow({
   const [routesOpen, setRoutesOpen] = useState(initialRoutesOpen);
   const [permissionsOpen, setPermissionsOpen] = useState(false);
   const [diagnosisOpen, setDiagnosisOpen] = useState(false);
+  const [renameOpen, setRenameOpen] = useState(false);
   const environmentId = environment.environmentId;
   const unsupported = environment.connection.phase === "unsupported";
   const blocked = unsupported && !hasSavedBearerRoute(environment.entry);
@@ -148,7 +188,7 @@ export function SavedBackendListRow({
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: gt("Could not copy trace ID"),
+          title: gt`Could not copy trace ID`,
           description: error.message,
         }),
       );
@@ -157,31 +197,7 @@ export function SavedBackendListRow({
   const copyTraceId = (traceId: string) => {
     copyTraceIdToClipboard(traceId, { traceId });
   };
-  const { copyToClipboard: copyMcpUrl } = useCopyToClipboard<{ url: string }>({
-    target: {
-      target: "MCP URL",
-      unavailableMessage: msg("Clipboard API is unavailable while copying MCP URL."),
-      failureMessage: msg("Failed to copy MCP URL to the clipboard."),
-    },
-    onCopy: ({ url }) => {
-      toastManager.add({
-        type: "success",
-        title: gt("MCP URL copied"),
-        description: gt("Add it to an agent, e.g. claude mcp add --transport http t3 {url}", {
-          url,
-        }),
-      });
-    },
-    onError: (error) => {
-      toastManager.add(
-        stackedThreadToast({
-          type: "error",
-          title: gt("Could not copy MCP URL"),
-          description: error.message,
-        }),
-      );
-    },
-  });
+  const { copyToClipboard: copyMcpUrl } = useCopyMcpUrl();
   const versionMismatch = resolveServerConfigVersionMismatch(environment.serverConfig, messages);
   const serverUpdateState = useAtomValue(serverEnvironment.updateStateAtom(environmentId));
   const resumingServerUpdate =
@@ -210,7 +226,7 @@ export function SavedBackendListRow({
   );
   const subtitleText = [
     // The headline below names the failure in full.
-    diagnosis ? null : resumingServerUpdate ? "Restarting" : status.text,
+    diagnosis ? null : resumingServerUpdate ? gt`Restarting` : status.text,
     environmentTransportLabel(environment, connectedTarget),
     enabled && versionMismatch ? serverVersion : null,
   ]
@@ -228,14 +244,11 @@ export function SavedBackendListRow({
       ? (connectionErrorText(environment.connection, messages) ??
         connectionStatusText(environment.connection, messages))
       : enabled
-        ? connectionStatusText(environment.connection)
-        : "Off in this app"
+        ? connectionStatusText(environment.connection, messages)
+        : gt`Off in this app`
   }${
     versionMismatch
-      ? `\n${gt("Update available: {serverVersion} → {clientVersion}", {
-          serverVersion: versionMismatch.serverVersion,
-          clientVersion: versionMismatch.clientVersion,
-        })}`
+      ? `\n${gt`Update available: ${{ serverVersion: versionMismatch.serverVersion }} → ${{ clientVersion: versionMismatch.clientVersion }}`}`
       : ""
   }`;
 
@@ -280,10 +293,14 @@ export function SavedBackendListRow({
             className="inline-flex shrink-0 items-center gap-0.5 rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
           >
             {routeCount === 1
-              ? gt("Routes")
-              : gt("{count, plural, one {{count} route} other {{count} routes}}", {
-                  count: routeCount,
-                })}
+              ? gt`Routes`
+              : gt`${plural(
+                  { count: routeCount },
+                  {
+                    one: part`${{ count: routeCount }} route`,
+                    other: part`${{ count: routeCount }} routes`,
+                  },
+                )}`}
             <ChevronRightIcon
               aria-hidden
               className={cn(
@@ -372,25 +389,26 @@ export function SavedBackendListRow({
       serverUpdateState.status !== "running" ? (
         <OutdatedServerUpdateAction
           environmentId={environmentId}
-          serverLabel={`${environment.label} server`}
+          serverLabel={gt({
+            context: "names a T3 server inside sentences such as {serverLabel} updated",
+          })`${{ label: environment.label }} server`}
           fromVersion={environment.serverConfig?.environment.serverVersion}
           targetVersion={APP_VERSION}
-          label={serverUpdateState.status === "failed" ? gt("Retry update") : gt("Update")}
+          label={serverUpdateState.status === "failed" ? gt`Retry update` : gt`Update`}
         />
       ) : null}
       {network?.actions}
       {showUpdateAction ? (
         <ServerUpdateAction
           environmentId={environmentId}
-          serverLabel={gt("{label} server", {
-            label: environment.label,
-            $context: "names a Ada server inside sentences such as {serverLabel} updated",
-          })}
+          serverLabel={gt({
+            context: "names a T3 server inside sentences such as {serverLabel} updated",
+          })`${{ label: environment.label }} server`}
           selfUpdate={resolveServerSelfUpdateCapability(environment.serverConfig)}
           installation={environment.serverConfig?.environment.capabilities.serverInstallation}
           desktopAppUpdate={supportsDesktopAppUpdate(environment.serverConfig)}
           targetVersion={versionMismatch.clientVersion}
-          label={serverUpdateState.status === "failed" ? gt("Retry update") : gt("Update")}
+          label={serverUpdateState.status === "failed" ? gt`Retry update` : gt`Update`}
           appearance="icon"
         />
       ) : null}
@@ -400,11 +418,11 @@ export function SavedBackendListRow({
             size="sm"
             checked={enabled}
             disabled={isRemoving || blocked}
-            aria-label={`Show ${environment.label} in this app`}
+            aria-label={gt`Show ${{ label: environment.label }} in this app`}
             onCheckedChange={(checked) => onSetEnabled(environmentId, checked)}
           />
         }
-        label={blocked ? gt("Client not supported") : "Show in this app"}
+        label={blocked ? gt`Client not supported` : gt`Show in this app`}
       />
       <EnvironmentActionsMenu
         environmentId={environmentId}
@@ -412,9 +430,13 @@ export function SavedBackendListRow({
         serverConfig={environment.serverConfig}
         disabled={isRemoving}
       >
+        <MenuItem onClick={() => setRenameOpen(true)}>
+          <PencilIcon />
+          <T>Rename…</T>
+        </MenuItem>
         <MenuItem onClick={() => setRoutesOpen((open) => !open)}>
           <RouteIcon />
-          {routesOpen ? gt("Hide routes") : gt("Routes")}
+          {routesOpen ? gt`Hide routes` : gt`Routes`}
         </MenuItem>
         {mcpUrl ? (
           <MenuItem onClick={() => copyMcpUrl(mcpUrl, { url: mcpUrl })}>
@@ -431,13 +453,44 @@ export function SavedBackendListRow({
           <>
             <MenuSeparator />
             <MenuItem variant="destructive" onClick={() => onRemove(environment)}>
-              {isRemoving ? gt("Removing…") : gt("Remove from this device…")}
+              {isRemoving ? gt`Removing…` : gt`Remove from this device…`}
             </MenuItem>
           </>
         )}
       </EnvironmentActionsMenu>
+      <RenameEnvironmentDialog
+        open={renameOpen}
+        onOpenChange={setRenameOpen}
+        environmentId={environmentId}
+        label={environment.label}
+      />
       {network?.dialogs}
     </EnvironmentRow>
+  );
+}
+
+/** Copying the host's own MCP address, for agents on this machine or ones that can reach it. */
+export function LocalEnvironmentMcpUrlRow({ entry }: { readonly entry: ConnectionCatalogEntry }) {
+  const setting = useSearchableSetting();
+  const gt = useGT();
+  const { copyToClipboard: copyMcpUrl } = useCopyMcpUrl();
+  const mcpUrl = localEnvironmentMcpUrl({ entry });
+  if (mcpUrl === null) return null;
+  const loopback = isLoopbackHostname(new URL(mcpUrl).hostname);
+  return (
+    <SettingsRow
+      {...setting("mcp-url")}
+      description={
+        loopback
+          ? gt`Give this URL to an agent running on this machine: ${{ url: mcpUrl }}`
+          : gt`Give this URL to an agent that can reach this environment: ${{ url: mcpUrl }}`
+      }
+      control={
+        <Button size="sm" variant="outline" onClick={() => copyMcpUrl(mcpUrl, { url: mcpUrl })}>
+          <T>Copy</T>
+        </Button>
+      }
+    />
   );
 }
 
@@ -448,10 +501,14 @@ function EmptyRemoteEnvironments() {
         <ChevronsLeftRightEllipsisIcon />
       </EmptyMedia>
       <EmptyHeader>
-        <EmptyTitle>No other machines yet</EmptyTitle>
+        <EmptyTitle>
+          <T>No other machines yet</T>
+        </EmptyTitle>
         <EmptyDescription>
-          Ada machines on your Tailscale account show up here by themselves. To pair one that is
-          not, click “Connect without Tailscale”.
+          <T>
+            Ada machines on your Tailscale account show up here by themselves. To pair one that is
+            not, click “Connect without Tailscale”.
+          </T>
         </EmptyDescription>
       </EmptyHeader>
     </Empty>

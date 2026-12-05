@@ -234,6 +234,58 @@ describe("SidebarUpdatePill update everything", () => {
     const studioRow = table.getByRole("row", { name: /Studio-01/ });
     await expect.element(studioRow.getByText("Skipped")).not.toBeInTheDocument();
   });
+
+  it("avoids an empty 0-machine table and disables Update when only skipped machines remain", async () => {
+    setup(null, {
+      hasUpdates: true,
+      rows: [
+        {
+          environmentId: null,
+          label: "Remote box",
+          app: null,
+          skipped: "not connected",
+          providers: [],
+        },
+      ],
+    });
+    await using screen = await render(<SidebarUpdatePill />);
+    await userEvent.click(screen.getByRole("button", { name: "Update everything" }));
+
+    await expect.element(page.getByText("Nothing to update")).toBeVisible();
+    await expect.element(page.getByText("1 skipped")).toBeVisible();
+    await expect.element(page.getByText("Update 0 machines?")).not.toBeInTheDocument();
+    await expect.element(page.getByRole("table")).not.toBeInTheDocument();
+    await expect.element(page.getByRole("button", { name: "Update", exact: true })).toBeDisabled();
+  });
+
+  it("shows skipped remote servers before a desktop update when every remote is skipped", async () => {
+    // useUpdateEverything reports no updates when every outdated remote lands in `skipped`.
+    setup(nightlyUpdate([]), {
+      hasUpdates: false,
+      rows: [
+        {
+          environmentId: null,
+          label: "This Mac",
+          app: "this-app",
+          skipped: null,
+          providers: [],
+        },
+        {
+          environmentId: null,
+          label: "codespaces-123ad6",
+          app: null,
+          skipped: "on the stable channel",
+          providers: [],
+        },
+      ],
+    });
+    await using screen = await render(<SidebarUpdatePill />);
+    await userEvent.click(screen.getByRole("button", { name: /0\.0\.50-nightly\.2/ }));
+
+    // The skipped list starts open.
+    await expect.element(page.getByText("codespaces-123ad6")).toBeVisible();
+    await expect.element(page.getByText("on the stable channel")).toBeVisible();
+  });
 });
 
 describe("SidebarUpdatePill check", () => {

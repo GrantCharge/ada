@@ -261,6 +261,7 @@ export const make = Effect.gen(function* () {
       projectProviderInstanceOverrides: true,
       threadSnooze: true,
       threadForceStop: true,
+      hostPressure: true,
       environmentThemes: true,
       usageLimitSources: true,
       providerWorkspaceSnapshotsOnDemand: true,
@@ -285,6 +286,7 @@ export const make = Effect.gen(function* () {
       threadPullRequestLinking: true,
       serverResolvedCommandContext: true,
       threadStop: true,
+      threadWorkspaceMoves: true,
       ...(hostPlatform === "win32" ? {} : { localServerStop: true }),
       previewTunnelSetting: true,
       environmentIcon: true,
@@ -317,10 +319,12 @@ export const make = Effect.gen(function* () {
       linkThreadStream: true,
       linkClientPairing: true,
       linkPairingForLink: true,
+      threadImport: true,
       mcpApprovalCodes: true,
       peerLinkPairingCodes: true,
       shellThreadFamilies: true,
       shellOlderSettled: true,
+      htmlPreviewTheme: true,
     },
   };
 

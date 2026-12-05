@@ -83,7 +83,11 @@ function UseInAnotherAppDialog({ requested }: { readonly requested: EnvironmentI
   );
 }
 
-const STEPS = ["App", "Access", "Connect"] as const;
+const STEPS = [
+  msg({ context: "wizard step: choose the app" })`App`,
+  msg({ context: "wizard step: choose the access level" })`Access`,
+  msg({ context: "wizard step: connect the app" })`Connect`,
+] as const;
 type Step = 0 | 1 | 2;
 type Choice = McpApp | "other";
 
@@ -95,6 +99,7 @@ function Wizard({
   readonly title: string;
 }) {
   const gt = useGT();
+  const m = useMessages();
   const gate = resolveMcpGate({
     connected: environment.connection.phase === "connected",
     serverConfig: environment.serverConfig ?? undefined,
@@ -111,7 +116,7 @@ function Wizard({
       <WizardHeader title={title}>
         {open ? (
           <WizardSteps
-            steps={STEPS}
+            steps={STEPS.map((label) => m(label))}
             currentStep={step}
             isStepDisabled={(index) => index > step}
             onStepChange={(index) => setStep(index as Step)}
@@ -139,7 +144,7 @@ function Wizard({
                   disabledReason={levels.get(level)}
                   description={
                     level === "full-access"
-                      ? gt("Runs commands and edits files without asking")
+                      ? gt`Runs commands and edits files without asking`
                       : null
                   }
                 />
@@ -205,14 +210,10 @@ function useGrantableLevels(environment: EnvironmentPresentation) {
       const reason =
         remoteDenial ??
         (!canMint
-          ? gt("This device needs the Manage access permission on {environment}.", {
-              environment: environment.label,
-            })
+          ? gt`This device needs the Manage access permission on ${{ environment: environment.label }}.`
           : session === null ||
               !mcpClientScopes(level).every((scope) => sessionGrantsScope(session, scope))
-            ? gt("This device cannot grant this on {environment}.", {
-                environment: environment.label,
-              })
+            ? gt`This device cannot grant this on ${{ environment: environment.label }}.`
             : level === "read-only"
               ? undefined
               : managedRuntimeModeDenial(policy, level, messages));
@@ -363,7 +364,7 @@ function ConnectStep({
           </p>
         ) : app.docs ? (
           <TextButton onClick={() => openLink(app.docs ?? "")}>
-            {gt("{app} help", { app: app.name })}
+            {gt`${{ app: app.name }} help`}
           </TextButton>
         ) : null}
         {code}
@@ -470,7 +471,7 @@ function ApprovalCode({
         expiresAt: result.success.expiresAt.epochMilliseconds,
       });
     } else {
-      setError(gt("Could not get a code from {environment}. Try again.", { environment: name }));
+      setError(gt`Could not get a code from ${{ environment: name }}. Try again.`);
     }
   };
   const left = code === null ? 0 : Math.max(0, Math.floor((code.expiresAt - now) / 1000));
@@ -487,18 +488,16 @@ function ApprovalCode({
         </span>
         {live ? null : (
           <Button size="sm" variant="outline" disabled={pending} onClick={() => void mint()}>
-            {pending ? gt("Getting code…") : code === null ? gt("Get code") : gt("New code")}
+            {pending ? gt`Getting code…` : code === null ? gt`Get code` : gt`New code`}
           </Button>
         )}
       </div>
       {code !== null ? (
         live ? (
           <>
-            <CopyRow label={gt("Code", { $context: "approval code" })} value={code.credential} />
+            <CopyRow label={gt({ context: "approval code" })`Code`} value={code.credential} />
             <p className="text-xs text-muted-foreground">
-              {gt("Expires {time} · one use", {
-                time: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`,
-              })}
+              {gt`Expires ${{ time: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` }} · one use`}
             </p>
           </>
         ) : (
@@ -525,7 +524,7 @@ function CopyRow({ label, value }: { readonly label: string; readonly value: str
       <Button
         size="icon-xs"
         variant="ghost"
-        aria-label={gt("Copy {label}", { label })}
+        aria-label={gt`Copy ${{ label }}`}
         onClick={() => copyToClipboard(value, undefined)}
       >
         {isCopied ? <CheckIcon className="size-3.5" /> : <CopyIcon className="size-3.5" />}
@@ -552,6 +551,7 @@ function LinkedLine({
   ).data?.links;
   const identities = useEnvironmentIdentities();
   const gt = useGT();
+  const m = useMessages();
   if (!offered || links === undefined || links.length === 0) return null;
   const named = links.map((link) => {
     const name =
@@ -559,11 +559,11 @@ function LinkedLine({
       link.label;
     // A forwarded call keeps the lower of the app's level and the link's own.
     const level = levelRank(link.access) < levelRank(access) ? link.access : access;
-    return `${name} · ${link.status === "expired" ? "Expired" : accessConfig[level].label}`;
+    return `${name} · ${link.status === "expired" ? gt`Expired` : m(accessConfig[level].label)}`;
   });
   return (
     <p className="text-xs text-muted-foreground">
-      {gt("Linked: {environments}", { environments: named.join(", ") })}
+      {gt`Linked: ${{ environments: named.join(", ") }}`}
     </p>
   );
 }

@@ -9,10 +9,11 @@ import * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 import { discardResponseBody, responsePayloads } from "@t3tools/shared/mcpResponsePayloads";
 import { APP_NAME } from "@t3tools/shared/branding";
+
 import {
-  isMcpToolExposureMode,
   MCP_TOOL_EXPOSURE_HEADER,
   type McpToolExposureMode,
+  parseMcpToolExposureMode,
 } from "@t3tools/provider-core/server/mcpSession";
 
 /** ACP mandates stdio MCP support; HTTP/SSE support varies. */
@@ -384,13 +385,12 @@ export async function runAcpMcpCliFastPath(
     return;
   }
   if (command === "acp-mcp-bridge") {
+    const toolExposure = parseMcpToolExposureMode(process.env.T3_ACP_MCP_TOOL_EXPOSURE);
     await Effect.runPromise(
       runAcpMcpStdioBridge({
         endpoint,
         authorization,
-        toolExposure: isMcpToolExposureMode(process.env.T3_ACP_MCP_TOOL_EXPOSURE)
-          ? process.env.T3_ACP_MCP_TOOL_EXPOSURE
-          : undefined,
+        ...(toolExposure === undefined ? {} : { toolExposure }),
         input: process.stdin,
         output: process.stdout,
       }),

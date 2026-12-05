@@ -1,5 +1,5 @@
 import type { LinkedPrompt } from "@t3tools/shared/promptLinks";
-import { msg } from "gt-react";
+import { msg, plural, part } from "gt-react";
 
 import { type ComposerThreadTarget, useComposerDraftStore } from "~/composerDraftStore";
 import { m } from "~/i18n/messages";
@@ -11,8 +11,16 @@ export function warnAboutHiddenCharacters(prompt: LinkedPrompt): void {
   if (prompt.hiddenCharacters === 0) return;
   toastManager.add({
     type: "warning",
-    title: "This prompt had hidden characters, it may be malicious",
-    description: `${APP_NAME} removed ${prompt.hiddenCharacters} hidden character${prompt.hiddenCharacters === 1 ? "" : "s"}. Read the prompt before you send it.`,
+    title: m(msg("This prompt had hidden characters, it may be malicious")),
+    description: m(
+      msg`${plural(
+        { count: prompt.hiddenCharacters },
+        {
+          one: part`${{ appName: APP_NAME }} removed ${{ count: prompt.hiddenCharacters }} hidden character. Read the prompt before you send it.`,
+          other: part`${{ appName: APP_NAME }} removed ${{ count: prompt.hiddenCharacters }} hidden characters. Read the prompt before you send it.`,
+        },
+      )}`,
+    ),
     timeout: 0,
   });
 }

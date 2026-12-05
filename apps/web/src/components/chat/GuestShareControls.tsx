@@ -1,4 +1,4 @@
-import { T, useGT } from "gt-react";
+import { T, useGT, plural, part } from "gt-react";
 import {
   AuthOrchestrationOperateScope,
   type ChatAttachment,
@@ -92,7 +92,7 @@ export function GuestPendingMessages({
     }),
   );
   if (share === null || pending.length === 0) return null;
-  const guestName = share.guestName ?? gt("Guest");
+  const guestName = share.guestName ?? gt`Guest`;
   const openImage = (attachment: ChatAttachment) => {
     const preview = buildExpandedImagePreview(
       images.map((image) => ({ ...image, previewUrl: imageUrlById.get(image.id) ?? "" })),
@@ -117,10 +117,13 @@ export function GuestPendingMessages({
   return (
     <ol
       className="chat-content-lane flex flex-col gap-4 pb-4"
-      aria-label={gt(
-        "{count, plural, one {{count} guest message waiting} other {{count} guest messages waiting}}",
+      aria-label={gt`${plural(
         { count: pending.length },
-      )}
+        {
+          one: part`${{ count: pending.length }} guest message waiting`,
+          other: part`${{ count: pending.length }} guest messages waiting`,
+        },
+      )}`}
       aria-live="polite"
     >
       {pending.map((message) => {
@@ -152,7 +155,7 @@ export function GuestPendingMessages({
                   size="xs"
                   variant="ghost-muted"
                   disabled={busy}
-                  aria-label={gt("Dismiss message from {guestName}", { guestName })}
+                  aria-label={gt`Dismiss message from ${{ guestName }}`}
                   onClick={() => void resolve(message.id, "dismiss")}
                 >
                   <T>Dismiss</T>
@@ -160,7 +163,7 @@ export function GuestPendingMessages({
                 <Button
                   size="xs"
                   disabled={busy}
-                  aria-label={gt("Send message from {guestName}", { guestName })}
+                  aria-label={gt`Send message from ${{ guestName }}`}
                   onClick={() => void resolve(message.id, "send")}
                 >
                   <T>Send</T>

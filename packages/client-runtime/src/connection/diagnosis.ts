@@ -6,6 +6,8 @@ import type {
   ConnectionHop,
   SupervisorConnectionState,
 } from "./model.ts";
+import { mFallback, msg } from "gt-i18n";
+import type { M } from "gt-i18n";
 
 export type ConnectionHopResult = "ok" | "failed" | "unchecked";
 
@@ -54,37 +56,47 @@ function locate(input: ConnectionDiagnosisInput): Located | null {
   return { hop: "server", cause: null, guessed: true };
 }
 
-function headline(host: string, located: Located, failure: ConnectionAttemptError | null): string {
+function headline(
+  host: string,
+  located: Located,
+  failure: ConnectionAttemptError | null,
+  resolve: M,
+): string {
   switch (located.cause) {
     case "offline":
-      return "This device is offline";
+      return resolve(msg("This device is offline"));
     case "outdated":
-      return `${host} runs an older version`;
+      return resolve(msg`${{ host }} runs an older version`);
     case "pairing_revoked":
-      return `${host} revoked this device's pairing`;
+      return resolve(msg`${{ host }} revoked this device's pairing`);
     case null:
       break;
   }
   switch (located.hop) {
     case "device":
-      return "This device could not prepare the connection";
+      return resolve(msg("This device could not prepare the connection"));
     case "server":
       return failure?.reason === "authentication" || failure?.reason === "permission"
-        ? `${host} did not accept this device`
-        : `${host} did not answer`;
+        ? resolve(msg`${{ host }} did not accept this device`)
+        : resolve(msg`${{ host }} did not answer`);
   }
 }
 
-function steps(host: string, located: Located): string[] {
+function steps(
+  host: string,
+  located: Located,
+  failure: ConnectionAttemptError | null,
+  resolve: M,
+): string[] {
   switch (located.cause) {
     case "offline":
-      return ["Connect this device to the internet. It reconnects on its own."];
+      return [resolve(msg("Connect this device to the internet. It reconnects on its own."))];
     case "outdated":
-      return [`Update the app on ${host}.`];
+      return [resolve(msg`Update the app on ${{ host }}.`)];
     case "pairing_revoked":
       return [
-        `On ${host}, open Settings > Connections and create a pairing link.`,
-        "On this device, add it as a route to this environment. Your threads stay.",
+        resolve(msg`On ${{ host }}, open Settings > Connections and create a pairing link.`),
+        resolve(msg("On this device, add it as a route to this environment. Your threads stay.")),
       ];
     case null:
       break;
@@ -92,23 +104,29 @@ function steps(host: string, located: Located): string[] {
   switch (located.hop) {
     case "device":
       return [
-        "Restart the app on this device.",
-        `If it keeps failing, remove ${host} from this device and add it again.`,
+        resolve(msg("Restart the app on this device.")),
+        resolve(msg`If it keeps failing, remove ${{ host }} from this device and add it again.`),
       ];
     case "server":
-      return [
-        `Make sure the app is running on ${host}.`,
-        "Retry. If it keeps failing, copy the diagnostics.",
-      ];
+      return failure?.reason === "authentication"
+        ? [
+            resolve(
+              msg`This device's sign-in to ${{ host }} expired or was revoked. Pair it again with a new pairing link from ${{ host }}.`,
+            ),
+          ]
+        : [
+            resolve(msg`Make sure the app is running on ${{ host }}.`),
+            resolve(msg("Retry. If it keeps failing, copy the diagnostics.")),
+          ];
   }
 }
 
 const HOP_ORDER: ReadonlyArray<ConnectionHop> = ["device", "server"];
 
-function hopLabel(hop: ConnectionHop, host: string): string {
+function hopLabel(hop: ConnectionHop, host: string, resolve: M): string {
   switch (hop) {
     case "device":
-      return "This device";
+      return resolve(msg("This device"));
     case "server":
       return host;
   }
@@ -120,6 +138,7 @@ function hopLabel(hop: ConnectionHop, host: string): string {
  */
 export function presentConnectionDiagnosis(
   input: ConnectionDiagnosisInput,
+  resolve: M = mFallback,
 ): ConnectionDiagnosis | null {
   const located = locate(input);
   if (located === null) return null;
@@ -128,7 +147,7 @@ export function presentConnectionDiagnosis(
   const failedIndex = HOP_ORDER.indexOf(located.hop);
   const hops = HOP_ORDER.map((hop, index): ConnectionDiagnosisHop => ({
     hop,
-    label: hopLabel(hop, host),
+    label: hopLabel(hop, host, resolve),
     result:
       index === failedIndex
         ? "failed"
@@ -141,24 +160,30 @@ export function presentConnectionDiagnosis(
   const add = (label: string, value: string | number | null | undefined) => {
     if (value !== null && value !== undefined && value !== "") facts.push([label, String(value)]);
   };
-  add("Cause", located.cause ?? failure?.reason);
-  add("HTTP status", failure?.httpStatus);
-  add("Attempts", input.state.attempt > 0 ? input.state.attempt : null);
   add(
-    "Next retry",
+    resolve(msg({ context: "diagnostics field label" })`Cause`),
+    located.cause ?? failure?.reason,
+  );
+  add(resolve(msg("HTTP status")), failure?.httpStatus);
+  add(
+    resolve(msg({ context: "diagnostics field label" })`Attempts`),
+    input.state.attempt > 0 ? input.state.attempt : null,
+  );
+  add(
+    resolve(msg("Next retry")),
     input.state.retryAt === null
       ? null
       : DateTime.formatIso(DateTime.makeUnsafe(input.state.retryAt)),
   );
-  add("App version", input.clientVersion);
-  add("Host version", input.serverVersion);
-  add("Error", failure?.detail);
-  add("Trace ID", failure?.traceId);
+  add(resolve(msg("App version")), input.clientVersion);
+  add(resolve(msg("Host version")), input.serverVersion);
+  add(resolve(msg({ context: "diagnostics field label" })`Error`), failure?.detail);
+  add(resolve(msg("Trace ID")), failure?.traceId);
 
   return {
-    headline: headline(host, located, failure),
+    headline: headline(host, located, failure, resolve),
     hops,
-    steps: steps(host, located),
+    steps: steps(host, located, failure, resolve),
     facts,
     recovery: located.cause === "pairing_revoked" ? "pair-again" : null,
   };

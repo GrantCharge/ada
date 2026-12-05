@@ -5,8 +5,9 @@ export const ko: Messages = {
   layout: {
     defaultTitle: APP_NAME,
     defaultDescription: `${APP_NAME}. 코딩 에이전트를 위한 오픈 소스 컨트롤 플레인.`,
-    socialImageAlt: `${APP_NAME}: 코딩 에이전트를 위한 오픈 소스 컨트롤 플레인. Claude Code, Codex, Cursor, OpenCode, Grok, Antigravity 지원.`,
+    socialImageAlt: `${APP_NAME}: 코딩 에이전트를 위한 오픈 소스 컨트롤 플레인. Claude Code, Codex, Cursor, OpenCode, Grok Build, Antigravity 지원.`,
     homeLabel: `${APP_NAME} 홈`,
+    docs: "문서",
     download: "다운로드",
     starsLabel: `GitHub에서 ${APP_NAME}에 스타 주기, 현재 스타 {stars}`,
     githubStars: "GitHub 스타 {stars}",
@@ -18,7 +19,7 @@ export const ko: Messages = {
     description: `${APP_NAME}. 코딩 에이전트를 위한 오픈 소스 컨트롤 플레인.`,
     heroTitle: [APP_SLOGAN],
     heroSub:
-      "Claude Code, Codex, Antigravity, OpenCode, Cursor, Grok을 한 화면에서 오케스트레이션하세요. 구독은 쓰던 그대로. 통째로 포크하세요.",
+      "Claude Code, Codex, Antigravity, OpenCode, Grok Build를 한 화면에서 오케스트레이션하세요. 구독은 쓰던 그대로. 통째로 포크하세요.",
     downloadForMac: "macOS용 다운로드",
     downloadForWindows: "Windows용 다운로드",
     downloadForLinux: "Linux용 다운로드",
@@ -27,7 +28,7 @@ export const ko: Messages = {
     sourceLink: "코드 훔쳐 가기(합법적으로)",
     screenshotAlt: `하나의 스레드에서 Claude, Codex, Muse, Gemini 서브에이전트를 실행 중인 ${APP_NAME}`,
     harnessTitle: "쓰던 구독 그대로",
-    harnessBody: `${APP_NAME}는 토큰을 되팔지 않습니다. 이미 쓰고 있는 계정으로 Claude Code, Codex, Antigravity, OpenCode, Cursor, Grok을 연결하세요. 오케스트레이션은 저희가, 요금제는 그대로.`,
+    harnessBody: `${APP_NAME}는 토큰을 되팔지 않습니다. 이미 쓰고 있는 계정으로 Claude Code, Codex, Antigravity, OpenCode, Cursor, Grok Build을 연결하세요. 오케스트레이션은 저희가, 요금제는 그대로.`,
     googleSignIn: "Google 로그인",
     harnessPoints: [
       "키 재판매 없음. 사용량 한도 없음.",

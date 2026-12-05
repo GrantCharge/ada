@@ -24,11 +24,13 @@ import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
 import { TestClock } from "effect/testing";
 
+import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as ProjectSetupScriptRunner from "../project/ProjectSetupScriptRunner.ts";
 import * as ServerActivation from "../serverActivation.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as TerminalManager from "../terminal/Manager.ts";
 import * as Orchestrator from "./Orchestrator.ts";
+import * as PendingSettleScripts from "./PendingSettleScripts.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import * as ProjectStore from "./ProjectStore.ts";
 import * as ThreadSettlementService from "./ThreadSettlementService.ts";
@@ -502,6 +504,9 @@ const makeHarness = Effect.fn(function* (input: {
   settings?: ContractServerSettings;
   activeDescendants?: ReadonlySet<string>;
   existingWorktreePaths?: ReadonlyArray<string>;
+  onScriptRun?: (
+    input: ProjectSetupScriptRunner.ProjectSetupScriptRunnerInput,
+  ) => Effect.Effect<ProjectSetupScriptRunner.ProjectSetupScriptRunnerResult>;
 }) {
   const candidates = yield* Ref.make(input.threads);
   const reads = yield* Queue.unbounded<ThreadId | undefined>();
@@ -565,7 +570,11 @@ const makeHarness = Effect.fn(function* (input: {
     }),
     Layer.mock(ProjectSetupScriptRunner.ProjectSetupScriptRunner)({
       runForThread: (runInput) =>
-        Queue.offer(scriptRuns, runInput).pipe(Effect.as({ status: "no-script" } as const)),
+        Queue.offer(scriptRuns, runInput).pipe(
+          Effect.andThen(
+            input.onScriptRun?.(runInput) ?? Effect.succeed({ status: "no-script" } as const),
+          ),
+        ),
     }),
     FileSystem.layerNoop({
       exists: (path) => Effect.succeed(input.existingWorktreePaths?.includes(path) ?? false),
@@ -583,7 +592,12 @@ const makeHarness = Effect.fn(function* (input: {
     commands,
     closedIdle,
     scriptRuns,
-    layer: ThreadSettlementService.layer.pipe(Layer.provide(layerDependencies)),
+    layer: ThreadSettlementService.layer.pipe(
+      Layer.provide(layerDependencies),
+      Layer.provideMerge(
+        PendingSettleScripts.layer.pipe(Layer.provide(SqlitePersistence.layerMemory)),
+      ),
+    ),
     start: (service: ThreadSettlementService.ThreadSettlementServiceV2["Service"]) =>
       Effect.gen(function* () {
         yield* service.start();
@@ -796,7 +810,7 @@ it.effect("runs the settle script once per settlement, only in the thread's own 
   ),
 );
 
-it.effect("skips the settle script for a subagent in its parent's worktree", () =>
+it.effect("skips the settle script for a child thread in its parent's worktree", () =>
   Effect.scoped(
     Effect.gen(function* () {
       yield* TestClock.setTime(NOW_MS);
@@ -814,15 +828,19 @@ it.effect("skips the settle script for a subagent in its parent's worktree", () 
           },
         });
       const shared = subagent("shared-subagent", "/wt/parent");
+      const fork = shell({
+        ...subagent("shared-fork", "/wt/parent"),
+        lineage: { parentThreadId: parent.id, relationshipToParent: "fork", rootThreadId: parent.id },
+      });
       const own = subagent("own-subagent", "/wt/own");
       const fixture = yield* makeHarness({
-        threads: [parent, shared, own],
+        threads: [parent, shared, fork, own],
         existingWorktreePaths: ["/wt/parent", "/wt/own"],
       });
       yield* Effect.gen(function* () {
         const service = yield* ThreadSettlementService.ThreadSettlementServiceV2;
         yield* fixture.start(service);
-        for (const thread of [shared, own]) {
+        for (const thread of [shared, fork, own]) {
           yield* Queue.offer(fixture.events, {
             type: "thread.settled",
             id: EventId.make(`settled:${thread.id}`),
@@ -831,11 +849,68 @@ it.effect("skips the settle script for a subagent in its parent's worktree", () 
             payload: { ...thread, lastVisitedAt: thread.lastVisitedAt ?? null },
           });
         }
-        // Events run in order, so the first run belongs to the second event
-        // only if the shared-worktree child was skipped. Both still close.
+        // Events run in order, so the first run belongs to the last event
+        // only if the shared-worktree children were skipped. All still close.
         assert.equal(yield* Queue.take(fixture.closedIdle), shared.id);
+        assert.equal(yield* Queue.take(fixture.closedIdle), fork.id);
         assert.equal(yield* Queue.take(fixture.closedIdle), own.id);
         assert.equal((yield* Queue.take(fixture.scriptRuns)).threadId, own.id);
+      }).pipe(Effect.provide(fixture.layer));
+    }),
+  ),
+);
+
+it.effect("runs one settle script at a time", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      yield* TestClock.setTime(NOW_MS);
+      const settled = { settledOverride: "settled" as const, settledAt: at(0) };
+      const first = shell({ id: ThreadId.make("first"), ...settled, worktreePath: "/wt/first" });
+      const second = shell({ id: ThreadId.make("second"), ...settled, worktreePath: "/wt/second" });
+      const firstFinished = yield* Deferred.make<void>();
+      const fixture = yield* makeHarness({
+        threads: [first, second],
+        existingWorktreePaths: ["/wt/first", "/wt/second"],
+        onScriptRun: (runInput) =>
+          Effect.succeed({
+            status: "started",
+            scriptId: "clean",
+            scriptName: "Clean",
+            scriptCommand: "clean",
+            terminalId: `settle-${runInput.threadId}`,
+            cwd: runInput.worktreePath,
+            async: true,
+            completion: (runInput.threadId === first.id
+              ? Deferred.await(firstFinished)
+              : Effect.void
+            ).pipe(Effect.as({ exitCode: 0, durationMs: 0 })),
+          } as const),
+      });
+      yield* Effect.gen(function* () {
+        const service = yield* ThreadSettlementService.ThreadSettlementServiceV2;
+        yield* fixture.start(service);
+        for (const thread of [first, second]) {
+          yield* Queue.offer(fixture.events, {
+            type: "thread.settled",
+            id: EventId.make(`settled:${thread.id}`),
+            threadId: thread.id,
+            occurredAt: at(0),
+            payload: { ...thread, lastVisitedAt: thread.lastVisitedAt ?? null },
+          });
+        }
+        assert.equal((yield* Queue.take(fixture.scriptRuns)).threadId, first.id);
+        for (const thread of [first, second]) {
+          assert.equal(yield* Queue.take(fixture.closedIdle), thread.id);
+        }
+        // A long first script keeps the slot, and storage cleanup still sees the queued thread.
+        yield* TestClock.adjust("4 minutes");
+        assert.equal(yield* Queue.size(fixture.scriptRuns), 0);
+        const pending = yield* PendingSettleScripts.PendingSettleScripts;
+        assert.isTrue(pending.has(second.id));
+        // A script that never finishes stops holding back the queue after five minutes.
+        yield* TestClock.adjust("2 minutes");
+        assert.equal((yield* Queue.take(fixture.scriptRuns)).threadId, second.id);
+        yield* Deferred.succeed(firstFinished, undefined);
       }).pipe(Effect.provide(fixture.layer));
     }),
   ),

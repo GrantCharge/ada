@@ -1,11 +1,11 @@
+import type { McpToolExposureMode } from "@t3tools/provider-core/server/mcpSession";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
-
-import type { McpToolExposureMode } from "@t3tools/provider-core/server/mcpSession";
 
 import type { McpCapability } from "./McpInvocationContext.ts";
 
 export const TOOL_SEARCH = "tool_search";
+export const TOOL_CALL = "tool_call";
 
 /** Listed first in every mode. Pi's extension declares the same three. */
 const CORE_TOOLS = ["orchestrator_capabilities", "delegate_task", "task_status"];
@@ -14,13 +14,15 @@ const CORE_TOOLS = ["orchestrator_capabilities", "delegate_task", "task_status"]
 const BUDGETED_LISTING_BYTES = 28_000;
 
 const MAX_RESULTS = 10;
+// Antigravity caps inline MCP tool results around 10 KB; stay comfortably under it so JSON schemas never truncate.
+const MAX_PROXY_SCHEMA_BYTES = 8_000;
 // Sessions that ended are never reported here, so keep only the newest.
 const MAX_SESSIONS = 256;
 
 export interface ListedTool {
   readonly name: string;
   readonly description: string;
-  readonly inputSchema: unknown;
+  readonly inputSchema?: unknown;
 }
 
 export interface ListingSession {
@@ -28,13 +30,21 @@ export interface ListingSession {
   readonly capabilities: ReadonlySet<McpCapability>;
 }
 
+export interface SearchableTool {
+  readonly name: string;
+  readonly description: string;
+  readonly inputSchema: unknown;
+  readonly isEnabled?: () => boolean;
+}
+
 export class McpToolExposure extends Context.Service<
   McpToolExposure,
   {
-    /** Finds tools for the query and lists them to the session from now on. */
+    /** Finds tools for the query and, in dynamic mode, lists them to the session from now on. */
     readonly search: (
       providerSessionId: string,
       query: string,
+      options?: { readonly mode?: McpToolExposureMode | undefined },
     ) => Effect.Effect<ReadonlyArray<ListedTool>>;
     readonly isListed: (
       session: ListingSession,
@@ -44,7 +54,10 @@ export class McpToolExposure extends Context.Service<
   }
 >()("t3/mcp/McpToolExposure") {}
 
-const score = (tool: ListedTool, terms: ReadonlyArray<string>) => {
+const score = (
+  tool: Pick<SearchableTool, "name" | "description">,
+  terms: ReadonlyArray<string>,
+) => {
   const name = tool.name.toLowerCase();
   const description = tool.description.toLowerCase();
   let total = 0;
@@ -56,11 +69,19 @@ const score = (tool: ListedTool, terms: ReadonlyArray<string>) => {
   return total;
 };
 
-const definitionBytes = ({ name, description, inputSchema }: ListedTool) =>
-  new TextEncoder().encode(JSON.stringify({ name, description, parameters: inputSchema })).length;
+const utf8Bytes = (value: unknown): number => {
+  try {
+    return Buffer.byteLength(JSON.stringify(value) ?? "", "utf8");
+  } catch {
+    return Number.POSITIVE_INFINITY;
+  }
+};
+
+const definitionBytes = ({ name, description, inputSchema }: SearchableTool) =>
+  utf8Bytes({ name, description, parameters: inputSchema });
 
 export const make = (
-  tools: () => ReadonlyArray<ListedTool>,
+  tools: () => ReadonlyArray<SearchableTool>,
   announceListChanged: () => Effect.Effect<void>,
   capabilityTools: ReadonlyMap<McpCapability, ReadonlyArray<string>>,
 ) => {
@@ -74,7 +95,12 @@ export const make = (
   // Fills the budget smallest-first after the priority tools, so the dropped tail is the same every time.
   const budgetedListing = (capabilities: ReadonlySet<McpCapability>) => {
     const priority = priorityTools(capabilities);
-    const candidates = tools().filter((tool) => tool.name !== TOOL_SEARCH);
+    const candidates = tools().filter(
+      (tool) =>
+        tool.name !== TOOL_SEARCH &&
+        tool.name !== TOOL_CALL &&
+        (tool.isEnabled === undefined || tool.isEnabled()),
+    );
     const listed = new Set<string>();
     let bytes = 0;
     for (const tool of candidates.filter((candidate) => priority.has(candidate.name))) {
@@ -113,18 +139,56 @@ export const make = (
     }
   };
   return McpToolExposure.of({
-    search: Effect.fn("McpToolExposure.search")(function* (providerSessionId, query) {
+    search: Effect.fn("McpToolExposure.search")(function* (providerSessionId, query, options) {
       const terms = query
         .toLowerCase()
         .split(/[^a-z0-9_]+/u)
         .filter(Boolean);
+      if (
+        options?.mode === "deferred-proxy" &&
+        terms.some((term) => term === "remind" || term === "reminder" || term === "reminders")
+      ) {
+        terms.push("schedule_task");
+      }
       const found = tools()
-        .filter((tool) => tool.name !== TOOL_SEARCH)
+        .filter(
+          (tool) =>
+            tool.name !== TOOL_SEARCH &&
+            tool.name !== TOOL_CALL &&
+            (tool.isEnabled === undefined || tool.isEnabled()),
+        )
         .map((tool) => ({ tool, score: score(tool, terms) }))
         .filter((match) => match.score > 0)
         .sort((a, b) => b.score - a.score)
         .slice(0, MAX_RESULTS)
         .map((match) => match.tool);
+      if (options?.mode === "deferred-proxy") {
+        const results: Array<ListedTool> = [];
+        for (const tool of found) {
+          const withSchema: ListedTool = {
+            name: tool.name,
+            description: tool.description,
+            inputSchema: tool.inputSchema,
+          };
+          if (utf8Bytes({ tools: [...results, withSchema] }) <= MAX_PROXY_SCHEMA_BYTES) {
+            results.push(withSchema);
+            continue;
+          }
+          const compact: ListedTool = { name: tool.name, description: tool.description };
+          if (utf8Bytes({ tools: [...results, compact] }) <= MAX_PROXY_SCHEMA_BYTES) {
+            results.push(compact);
+            continue;
+          }
+          if (results.length === 0) {
+            results.push({
+              name: tool.name,
+              description: `${tool.description.slice(0, 200)} (Truncated: exceeds response budget.)`,
+            });
+          }
+          break;
+        }
+        return results;
+      }
       if (found.length > 0) {
         load(
           providerSessionId,
@@ -132,13 +196,15 @@ export const make = (
         );
         yield* announceListChanged();
       }
-      return found;
+      return found.map(({ name, description }) => ({ name, description }));
     }),
     isListed: (session, mode, tool) =>
       mode === "budgeted"
         ? budgetedFor(session.capabilities).has(tool)
         : tool === TOOL_SEARCH ||
           priorityTools(session.capabilities).has(tool) ||
-          loaded.get(session.providerSessionId)?.has(tool) === true,
+          (mode === "deferred-proxy"
+            ? tool === TOOL_CALL
+            : loaded.get(session.providerSessionId)?.has(tool) === true),
   });
 };

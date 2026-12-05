@@ -17,7 +17,6 @@ import * as Cause from "effect/Cause";
 import { AsyncResult } from "effect/reactivity";
 import { useState } from "react";
 import { Platform, Pressable, View } from "react-native";
-import Animated, { FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
 import { m as resolveMessage } from "../../i18n/messages";
 
 import { AppText as Text } from "../../components/ui/AppText";
@@ -41,7 +40,7 @@ function connectionStatusLabel(
   connection: EnvironmentConnectionPresentation | undefined,
 ): string | null {
   if (!environment.isEnabled && environment.connectionState !== "unsupported") {
-    return resolveMessage(msg("Off", { $context: "environment is switched off" }));
+    return resolveMessage(msg({ context: "environment is switched off" })`Off`);
   }
   return environmentStatusText(
     connection ?? {
@@ -120,25 +119,21 @@ export function ConnectionEnvironmentRow(props: {
     }
     const error = Cause.squash(result.cause);
     Dialog.alert(
-      gt("Could not update environment"),
+      gt`Could not update environment`,
       error instanceof Error
         ? (errorDisplayMessage(error, resolveMessage) ?? error.message)
-        : gt("The environment could not be updated."),
+        : gt`The environment could not be updated.`,
     );
   };
 
   const toggleLabel = props.opensDetails
-    ? gt("Manage {environment}", { environment: props.environment.environmentLabel })
+    ? gt`Manage ${{ environment: props.environment.environmentLabel }}`
     : props.expanded
-      ? gt("Collapse details for {environment}", {
-          environment: props.environment.environmentLabel,
-        })
-      : gt("Expand details for {environment}", {
-          environment: props.environment.environmentLabel,
-        });
+      ? gt`Collapse details for ${{ environment: props.environment.environmentLabel }}`
+      : gt`Expand details for ${{ environment: props.environment.environmentLabel }}`;
 
   return (
-    <Animated.View layout={LinearTransition.duration(250)} className="bg-grouped-card">
+    <View className="bg-grouped-card">
       <View className="flex-row items-center gap-3 px-4 py-3.5">
         <Pressable
           className="min-w-0 flex-1 gap-0.5 active:opacity-70"
@@ -174,7 +169,7 @@ export function ConnectionEnvironmentRow(props: {
               <Text className="text-xs text-danger-foreground">{diagnosis.headline}</Text>
               {connectionState.attempt > 0 ? (
                 <Text className="text-xs text-foreground-muted">
-                  {gt("Retrying · attempt {attempt}", { attempt: connectionState.attempt })}
+                  {gt`Retrying · attempt ${{ attempt: connectionState.attempt }}`}
                 </Text>
               ) : null}
             </>
@@ -208,7 +203,7 @@ export function ConnectionEnvironmentRow(props: {
         </Pressable>
 
         <ThemedSwitch
-          accessibilityLabel={`Show ${props.environment.environmentLabel} in this app`}
+          accessibilityLabel={gt`Show ${{ environment: props.environment.environmentLabel }} in this app`}
           style={{ alignSelf: "center" }}
           disabled={unsupported && !canRetry}
           onValueChange={(next) => props.onSetEnabled(props.environment.environmentId, next)}
@@ -236,12 +231,10 @@ export function ConnectionEnvironmentRow(props: {
         </Pressable>
       </View>
 
+      {/* Opens in place without a resize or fade: those animations held the details back for
+          about half a second on slower Android phones. */}
       {props.expanded ? (
-        <Animated.View
-          entering={FadeIn.duration(200)}
-          exiting={FadeOut.duration(150)}
-          className="gap-3 px-4 pb-4"
-        >
+        <View className="gap-3 px-4 pb-4">
           {diagnosis ? (
             <ConnectionDiagnosisDetails
               hostLabel={props.environment.environmentLabel}
@@ -254,10 +247,10 @@ export function ConnectionEnvironmentRow(props: {
             />
           ) : null}
           <ConnectionFormField
-            label="Label"
+            label={gt({ context: "noun, environment name field" })`Label`}
             autoCapitalize="words"
             autoCorrect={false}
-            placeholder="My MacBook"
+            placeholder={gt`My MacBook`}
             value={label}
             onChangeText={setLabel}
           />
@@ -276,7 +269,7 @@ export function ConnectionEnvironmentRow(props: {
             <View className="flex-row items-center justify-end gap-2">
               <View className="flex-1">
                 <Button
-                  label="Save"
+                  label={gt`Save`}
                   tone="primary"
                   fullWidth
                   onPress={() => {
@@ -285,7 +278,7 @@ export function ConnectionEnvironmentRow(props: {
                 />
               </View>
               <IconButton
-                accessibilityLabel={gt("Reconnect environment")}
+                accessibilityLabel={gt`Reconnect environment`}
                 icon="arrow.clockwise"
                 variant="tonal"
                 disabled={!enabled}
@@ -293,7 +286,7 @@ export function ConnectionEnvironmentRow(props: {
               />
               {removable ? (
                 <IconButton
-                  accessibilityLabel="Remove environment"
+                  accessibilityLabel={gt`Remove environment`}
                   icon="trash"
                   variant="danger"
                   onPress={() => props.onRemove(props.environment.environmentId)}
@@ -319,7 +312,7 @@ export function ConnectionEnvironmentRow(props: {
 
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={gt("Reconnect environment")}
+                accessibilityLabel={gt`Reconnect environment`}
                 accessibilityState={{ disabled: !enabled }}
                 className="h-[42px] w-[42px] items-center justify-center rounded-[14px] border border-input-border bg-input active:opacity-70 disabled:opacity-40"
                 disabled={!enabled}
@@ -336,7 +329,7 @@ export function ConnectionEnvironmentRow(props: {
               {removable ? (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Remove environment"
+                  accessibilityLabel={gt`Remove environment`}
                   className="h-[42px] w-[42px] items-center justify-center rounded-[14px] border border-danger-border bg-danger active:opacity-70"
                   onPress={() => props.onRemove(props.environment.environmentId)}
                 >
@@ -350,8 +343,8 @@ export function ConnectionEnvironmentRow(props: {
               ) : null}
             </View>
           )}
-        </Animated.View>
+        </View>
       ) : null}
-    </Animated.View>
+    </View>
   );
 }

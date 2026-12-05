@@ -10,7 +10,7 @@ Ada runs Google's official Antigravity ACP agent on your selected environment, w
 
 - **Remote sign-in**: Paste the temporary code (or full URL) from Google's completion page into Ada's code field.
 - **Manual binary**: Install [Antigravity CLI](https://antigravity.google/docs/getting-started) and set **Binary path** to `agy`. Leave blank to use the managed runtime (or `PATH`).
-- **Updates**: When a newer managed runtime is out, the provider shows **Update available**; click **Update Antigravity** in provider settings to install it. A **Custom path** or **System PATH** runtime is never updated by Ada, so update it yourself. Ada requires Antigravity **1.5.1+** (1.5.12+ recommended); running threads finish on their original runtime.
+- **Updates**: An outdated managed runtime updates with your other providers from the sidebar **Update** button (see [Updating](updating.md)), or from **Update Antigravity** in provider settings. A **Custom path** or **System PATH** runtime is never updated by Ada, so update it yourself. Ada requires Antigravity **1.5.1+** (1.5.22+ recommended); running threads finish on their original runtime.
 - **Status before first use**: Until a session starts, the provider reads **Installed · Sign-in not checked** (or **Installed · Gemini API key not checked**). That is normal, not an error.
 
 ### Sign-in methods
@@ -39,6 +39,7 @@ API keys are stored outside `settings.json`, and ambient `GEMINI_API_KEY` / Goog
 
 - **Project skills**: Loaded in priority order from `.gemini/skills`, `.agents/skills`, then `.agent/skills`.
 - **Global skills**: Loaded from `~/.gemini/config/skills` or `~/.gemini/antigravity-cli/skills` (list `~/.agents/skills` in `~/.gemini/config/skills.json` or `.agents/skills.json` to include it).
+- **Global MCP servers**: Servers in `~/.gemini/config/mcp_config.json` are available in Antigravity threads. A new session waits up to 5 seconds for them to start before the first turn, so a broken server delays it. While that file lists servers, Antigravity does not write titles or commit messages, so Ada uses another provider for them when one is ready.
 - **Attachments**: Images and audio go directly to the model; PDFs and text files load as documents; videos and other files pass a saved file path (supported videos go natively to Gemini models).
 
 ## Multiple accounts and removal
@@ -53,6 +54,6 @@ Add a separate Antigravity instance in **Settings → Providers** for each Googl
 
 ## Usage and troubleshooting
 
-- Ada does not read your Google account's Antigravity allowances; **Usage** shows tokens and cost from Antigravity's local history.
+- With a Google sign-in and Antigravity 1.5.22+, **Usage → Limits** shows your Gemini and Claude/GPT allowances, read with `agy usage`. **Usage** shows tokens and cost from Antigravity's local history.
 - Use **Refresh provider status** in web or desktop provider settings, or **Refresh providers** in mobile environment settings, to reload models and access (for example after a plan change). An agent can do the same for you.
 - For `SUBSCRIPTION_REQUIRED` or account restriction errors, see [Google's account plans](https://antigravity.google/docs/plans).

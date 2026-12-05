@@ -5,8 +5,9 @@ export const de: Messages = {
   layout: {
     defaultTitle: APP_NAME,
     defaultDescription: `${APP_NAME}. Die Open-Source-Steuerzentrale für Coding-Agents.`,
-    socialImageAlt: `${APP_NAME}: die Open-Source-Steuerzentrale für Coding-Agents, mit Claude Code, Codex, Cursor, OpenCode, Grok und Antigravity.`,
+    socialImageAlt: `${APP_NAME}: die Open-Source-Steuerzentrale für Coding-Agents, mit Claude Code, Codex, Cursor, OpenCode, Grok Build und Antigravity.`,
     homeLabel: `Startseite von ${APP_NAME}`,
+    docs: "Doku",
     download: "Download",
     starsLabel: `${APP_NAME} auf GitHub einen Stern geben, {stars} Sterne`,
     githubStars: "{stars} GitHub-Sterne",
@@ -18,7 +19,7 @@ export const de: Messages = {
     description: `${APP_NAME}. Die Open-Source-Steuerzentrale für Coding-Agents.`,
     heroTitle: [APP_SLOGAN],
     heroSub:
-      "Steuere Claude Code, Codex, Antigravity, OpenCode, Cursor und Grok von einer Oberfläche aus. Nutze dein eigenes Abo. Forke das ganze Ding.",
+      "Steuere Claude Code, Codex, Antigravity, OpenCode, Grok Build von einer Oberfläche aus. Nutze dein eigenes Abo. Forke das ganze Ding.",
     downloadForMac: "Für macOS herunterladen",
     downloadForWindows: "Für Windows herunterladen",
     downloadForLinux: "Für Linux herunterladen",
@@ -27,7 +28,7 @@ export const de: Messages = {
     sourceLink: "Klau unseren Code (legal)",
     screenshotAlt: `${APP_NAME} führt Subagents von Claude, Codex, Muse und Gemini in einem Thread aus`,
     harnessTitle: "Bring dein eigenes Abo mit",
-    harnessBody: `${APP_NAME} verkauft keine Tokens weiter. Verbinde Claude Code, Codex, Antigravity, OpenCode, Cursor oder Grok mit den Zugangsdaten, die du schon hast. Wir orchestrieren sie, du behältst dein Abo.`,
+    harnessBody: `${APP_NAME} verkauft keine Tokens weiter. Verbinde Claude Code, Codex, Antigravity, OpenCode, Cursor oder Grok Build mit den Zugangsdaten, die du schon hast. Wir orchestrieren sie, du behältst dein Abo.`,
     googleSignIn: "Google-Anmeldung",
     harnessPoints: [
       "Keine weiterverkauften Keys. Keine Kontingentgrenzen.",

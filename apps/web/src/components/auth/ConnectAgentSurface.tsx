@@ -14,7 +14,7 @@ import { EyeIcon, type LucideIcon } from "lucide-react";
 import type * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
-import { msg, T, useGT, useMessages, Var } from "gt-react";
+import { msg, T, useGT, useMessages, Var, type Msg } from "gt-react";
 import { type ReactNode, useEffect, useState } from "react";
 
 import { m, type MessageResolver } from "../../i18n/messages";
@@ -34,7 +34,7 @@ import { APP_NAME } from "@t3tools/shared/branding";
 
 export const accessConfig: Record<
   AuthMcpClientAccess,
-  { readonly label: string; readonly description: string; readonly icon: LucideIcon }
+  { readonly label: string | Msg; readonly description: string; readonly icon: LucideIcon }
 > = {
   "read-only": {
     label: msg("Read only"),
@@ -81,7 +81,7 @@ function runApproval<A>(
         }),
       ),
     ),
-  ).catch((): Answer<A> => ({ kind: "error", message: UNREACHABLE }));
+  ).catch((): Answer<A> => ({ kind: "error", message: m(UNREACHABLE) }));
 }
 
 const decodeAuthorizationRequest = Schema.decodeSync(AuthMcpAuthorizationRequest);
@@ -144,15 +144,15 @@ export function ConnectAgentSurface() {
       return;
     }
     setPending(null);
-    setErrorMessage(answer.kind === "error" ? answer.message : "The sign-in could not continue.");
+    setErrorMessage(answer.kind === "error" ? answer.message : gt`The sign-in could not continue.`);
   };
 
   if (loaded.status === "loading") {
     return (
       <StandalonePage>
         <ConnectAgentHeading
-          title={gt("Checking the sign-in request")}
-          description={gt("One moment while this environment verifies the agent's request.")}
+          title={gt`Checking the sign-in request`}
+          description={gt`One moment while this environment verifies the agent's request.`}
         />
         <Spinner className="mt-6" size="lg" tone="muted" />
       </StandalonePage>
@@ -163,7 +163,7 @@ export function ConnectAgentSurface() {
     return (
       <StandalonePage>
         <ConnectAgentHeading
-          title={gt("This sign-in cannot continue")}
+          title={gt`This sign-in cannot continue`}
           description={loaded.message}
         />
         <p className="mt-4 text-sm text-muted-foreground">
@@ -182,7 +182,7 @@ export function ConnectAgentSurface() {
   return (
     <StandalonePage>
       <ConnectAgentHeading
-        title={gt("Connect {app}", { app: details.clientName })}
+        title={gt`Connect ${{ app: details.clientName }}`}
         description={
           <>
             This agent wants to use the threads in every project on{" "}
@@ -225,7 +225,7 @@ export function ConnectAgentSurface() {
       >
         <div className="space-y-2">
           <label className="text-sm font-medium" htmlFor="connect-agent-pairing-code">
-            Sign-in code
+            <T>Sign-in code</T>
           </label>
           <Input
             id="connect-agent-pairing-code"
@@ -235,13 +235,15 @@ export function ConnectAgentSurface() {
             disabled={pending !== null}
             nativeInput
             onChange={(event) => setPairingCode(event.currentTarget.value)}
-            placeholder="Paste a code"
+            placeholder={gt`Paste a code`}
             spellCheck={false}
             value={pairingCode}
           />
           <p className="text-xs text-muted-foreground">
-            Get one from Use {APP_NAME} in another app (MCP), Settings → Environments, or{" "}
-            <code>ada auth pairing create</code> on this machine.
+            <T>
+              Get one from Use <Var>{APP_NAME}</Var> in another app (MCP), Settings → Environments,
+              or <code>ada auth pairing create</code> on this machine.
+            </T>
           </p>
         </div>
 
@@ -289,10 +291,10 @@ export function ConnectAgentSurface() {
         <div className="flex flex-wrap gap-2">
           <Button disabled={!canApprove} type="submit">
             {pending === "approve"
-              ? "Approving…"
+              ? gt`Approving…`
               : codeAccess
-                ? `Approve ${accessConfig[codeAccess].label}`
-                : "Approve"}
+                ? gt`Approve ${{ level: messages(accessConfig[codeAccess].label) }}`
+                : gt`Approve`}
           </Button>
           <Button
             disabled={pending !== null}
@@ -300,7 +302,7 @@ export function ConnectAgentSurface() {
             type="button"
             variant="outline"
           >
-            {pending === "deny" ? gt("Denying…") : gt("Deny")}
+            {pending === "deny" ? gt`Denying…` : gt`Deny`}
           </Button>
         </div>
       </form>
@@ -317,7 +319,7 @@ function ConnectAgentHeading({
 }) {
   const gt = useGT();
   return (
-    <StandalonePageHeader context={gt("Agent sign-in")} title={title} description={description} />
+    <StandalonePageHeader context={gt`Agent sign-in`} title={title} description={description} />
   );
 }
 
