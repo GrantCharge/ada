@@ -2028,6 +2028,7 @@ describe("EnvironmentSupervisor", () => {
   it.effect("lets a short mobile resume probe use the remote deadline before replacing", () =>
     Effect.gen(function* () {
       const harness = yield* makeHarness({
+        prepare: failingReplacement,
         probe: (attempt) => (attempt === 1 ? Effect.never : Effect.void),
       });
       const supervisor = yield* EnvironmentSupervisor.make(TARGET_ENTRY, {

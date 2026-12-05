@@ -1524,16 +1524,22 @@ export function summarizeT3ToolCalls(
       const count = selected.length;
       label = done
         ? resolve(
-            msg(
-              "{count, plural, one {Refreshed provider models {count} time} other {Refreshed provider models {count} times}}",
+            msg`${plural(
               { count },
-            ),
+              {
+                one: part`Refreshed provider models ${{ count }} time`,
+                other: part`Refreshed provider models ${{ count }} times`,
+              },
+            )}`,
           )
         : resolve(
-            msg(
-              "{count, plural, one {Tried to refresh provider models {count} time} other {Tried to refresh provider models {count} times}}",
+            msg`${plural(
               { count },
-            ),
+              {
+                one: part`Tried to refresh provider models ${{ count }} time`,
+                other: part`Tried to refresh provider models ${{ count }} times`,
+              },
+            )}`,
           );
       break;
     }

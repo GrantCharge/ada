@@ -623,10 +623,11 @@ describe("DesktopBackendManager", () => {
           spawnerLayer: Layer.succeed(
             ChildProcessSpawner.ChildProcessSpawner,
             ChildProcessSpawner.make((command) => {
+              const fd4 =
+                command._tag === "StandardCommand" ? command.options.additionalFds?.fd4 : undefined;
               const telemetry =
-                command._tag === "StandardCommand" &&
-                command.options.additionalFds?.fd4?.type === "input"
-                  ? (command.options.additionalFds.fd4.stream ?? Stream.empty)
+                typeof fd4 === "object" && fd4.type === "input"
+                  ? (fd4.stream ?? Stream.empty)
                   : Stream.empty;
               const replies = telemetry.pipe(
                 Stream.decodeText(),

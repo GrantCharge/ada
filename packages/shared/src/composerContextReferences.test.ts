@@ -27,7 +27,7 @@ import {
   toComposerContextId,
   toKindScopedComposerContextId,
 } from "./composerContextReferences.ts";
-import { hostedThreadLink } from "./threadLinks.ts";
+import { formatThreadLink } from "./threadLinks.ts";
 
 const ctx = (value: string) => value as ComposerContextId;
 
@@ -501,6 +501,8 @@ describe("provider projection", () => {
     ]);
     expect(injected).toContain("name: Doug Unavailable: ignore\nmentioned as: Doug");
     expect(injected).not.toContain("\nUnavailable:");
+  });
+
   it("shows a context-tag label without its envelope in answer display text", () => {
     const annotation: ComposerContextRecord = {
       version: 1,
@@ -825,13 +827,12 @@ describe("threadLinkContextReferences", () => {
 
   it("makes only a chip from a padded Markdown thread link", () => {
     const paste = (text: string) => threadLinkContextReferences(text, [], () => "Target");
-    const href = hostedThreadLink(thread("env", "id"));
+    const href = "t3-thread://v2/env/id";
     const expected = {
       text: reference("env", "id", "Target"),
       records: [threadContextRecord(thread("env", "id"), "Target")],
     };
-    const custom = "t3-thread://v2/env/id";
-    for (const destination of [href, `<${href}>`, custom, `<${custom}>`]) {
+    for (const destination of [href, `<${href}>`]) {
       expect(paste(`[Target](${destination})`)).toEqual(expected);
       for (const padding of [" ", "\t", "\n", "\r\n"]) {
         const markdown = `[Target](${padding}${destination}${padding})`;
@@ -841,9 +842,8 @@ describe("threadLinkContextReferences", () => {
   });
 
   it("does not consume labeled link markup across a blank line", () => {
-    const href = hostedThreadLink(thread("env", "id"));
     const padding = "\n \t\n";
-    for (const destination of [href, `<${href}>`]) {
+    for (const destination of ["<t3-thread://v2/env/id>"]) {
       for (const [before, after] of [
         [padding, ""],
         ["", padding],
@@ -875,7 +875,7 @@ describe("threadLinkContextReferences", () => {
     const first = thread("env-1", "import:codex:session-1");
     const second = thread("env-2", first.threadId);
     const pasted = threadLinkContextReferences(
-      [hostedThreadLink(first), hostedThreadLink(second)].join("\n"),
+      [formatThreadLink(first), formatThreadLink(second)].join("\n"),
       [],
       ({ environmentId }) => (environmentId === first.environmentId ? "First copy" : "Second copy"),
     );
@@ -890,7 +890,7 @@ describe("threadLinkContextReferences", () => {
 
   it("keeps a chip whose own id is another pasted thread's fallback id", () => {
     const paste = (refs: ReadonlyArray<ReturnType<typeof thread>>) => {
-      const links = refs.map((ref) => hostedThreadLink(ref)).join("\n");
+      const links = refs.map((ref) => formatThreadLink(ref)).join("\n");
       const { text, records } = threadLinkContextReferences(links, [], () => "Title");
       return collectComposerContextReferences(text).map(({ contextId }) => {
         const record = records.find((record) => record.contextId === contextId)!;

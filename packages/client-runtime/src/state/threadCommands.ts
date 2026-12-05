@@ -353,7 +353,7 @@ export function createThreadEnvironmentAtoms<R, E>(
     }),
     setChildWake: createEnvironmentCommand(runtime, {
       label: "environment-data:commands:thread:set-child-wake",
-      execute: setThreadChildWake,
+      execute: withShellReceipt(setThreadChildWake),
       scheduler,
       concurrency,
     }),

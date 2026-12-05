@@ -6,7 +6,9 @@ import * as SubscriptionRef from "effect/SubscriptionRef";
 import * as TestClock from "effect/testing/TestClock";
 import { vi } from "vite-plus/test";
 
+import type { ConnectionLogEvent } from "../connection/connectionLog.ts";
 import * as EnvironmentRegistry from "../connection/registry.ts";
+import * as EnvironmentSupervisor from "../connection/supervisor.ts";
 
 const reports = vi.hoisted((): Array<ClientActivityReportInput> => []);
 
@@ -51,6 +53,22 @@ const makeActivity = (appState = makeAppState()) =>
     clientId: Effect.succeed("mobile-device"),
     appState: appState.source,
   });
+
+// Runs a report as the registry would, inside the environment's supervisor.
+const runWithLog =
+  (log: ReadonlyArray<ConnectionLogEvent> | undefined, onRun?: () => void) =>
+  (_environmentId: EnvironmentId, effect: Effect.Effect<void, never, never>) =>
+    Effect.gen(function* () {
+      onRun?.();
+      const supervisor = {
+        log: log === undefined ? undefined : yield* SubscriptionRef.make(log),
+      } as unknown as EnvironmentSupervisor.EnvironmentSupervisor["Service"];
+      return yield* Effect.provideService(
+        effect,
+        EnvironmentSupervisor.EnvironmentSupervisor,
+        supervisor,
+      );
+    });
 
 describe("mobile background activity", () => {
   it.effect("retains VCS demand only while the mobile subscription is active", () =>
@@ -144,10 +162,9 @@ describe("mobile background activity", () => {
       let calls = 0;
       const registry = EnvironmentRegistry.EnvironmentRegistry.of({
         entries,
-        run: () => {
+        run: runWithLog(undefined, () => {
           calls += 1;
-          return Effect.void;
-        },
+        }),
       } as unknown as EnvironmentRegistry.EnvironmentRegistry["Service"]);
 
       yield* Layer.build(
@@ -213,7 +230,7 @@ describe("mobile background activity", () => {
       const entries = yield* SubscriptionRef.make(new Map<EnvironmentId, object>());
       const registry = EnvironmentRegistry.EnvironmentRegistry.of({
         entries,
-        run: () => Effect.void,
+        run: runWithLog(undefined),
       } as unknown as EnvironmentRegistry.EnvironmentRegistry["Service"]);
 
       yield* Layer.build(
@@ -242,6 +259,49 @@ describe("mobile background activity", () => {
       expect(clientIdCalls).toBe(1);
       expect(reports).toHaveLength(2);
       expect(reports[1]?.clientId).toBe("mobile-device-1");
+    }),
+  );
+
+  it.effect("attaches connection trouble once when the reporter asks for it", () =>
+    Effect.gen(function* () {
+      reports.length = 0;
+      const appState = makeAppState();
+      const activity = makeBackgroundActivity({
+        clientKind: "mobile",
+        clientId: Effect.succeed("mobile-device"),
+        appState: appState.source,
+        reportConnectionTrouble: true,
+      });
+      const event = (at: number, kind: ConnectionLogEvent["kind"]): ConnectionLogEvent => ({
+        at,
+        kind,
+        attempt: 1,
+        route: null,
+        stage: null,
+        reason: "transport",
+        detail: "Socket closed.",
+        network: "online",
+        foreground: true,
+      });
+      const entries = yield* SubscriptionRef.make(
+        new Map([[EnvironmentId.make("environment-trouble"), {}]]),
+      );
+      const registry = EnvironmentRegistry.EnvironmentRegistry.of({
+        entries,
+        run: runWithLog([event(10, "attempt"), event(20, "lost"), event(30, "connected")]),
+      } as unknown as EnvironmentRegistry.EnvironmentRegistry["Service"]);
+
+      yield* Layer.build(
+        activity.layerReporter.pipe(
+          Layer.provide(Layer.succeed(EnvironmentRegistry.EnvironmentRegistry, registry)),
+        ),
+      );
+      yield* TestClock.adjust("1 second");
+      expect(reports.at(-1)?.connectionTrouble).toMatchObject([{ at: 20, kind: "lost" }]);
+
+      yield* TestClock.adjust("25 seconds");
+      expect(reports).toHaveLength(2);
+      expect(reports.at(-1)).not.toHaveProperty("connectionTrouble");
     }),
   );
 });

@@ -933,6 +933,8 @@ describe("filterVisibleThreadListThreads", () => {
       id: ThreadId.make(id),
       projectId: "project",
       archivedAt: null,
+      parentThreadId: null,
+      parentRelationship: null,
       lineage: {
         rootThreadId: ThreadId.make(id),
         parentThreadId: null,

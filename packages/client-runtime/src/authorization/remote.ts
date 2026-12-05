@@ -182,26 +182,20 @@ function rpcSocketUrl(wsBaseUrl: string): URL {
   return url;
 }
 
-export const resolveDirectBearerWebSocketConnection = Effect.fn(
-  "clientRuntime.authorization.resolveDirectBearerWebSocketConnection",
-)(function* (input: {
+export const resolveDirectBearerWebSocketConnection = (input: {
   readonly wsBaseUrl: string;
   readonly bearerToken: string;
   readonly clientMetadata?: AuthClientPresentationMetadata;
   readonly connectionMethod?: ClientConnectionMethod;
-}) {
-  const url = rpcSocketUrl(input.wsBaseUrl);
-  appendClientConnectionParams(
-    url,
-    input.clientMetadata,
-    input.connectionMethod,
-    yield* readClientOwnerParams,
-  );
-  return {
-    socketUrl: url.toString(),
-    socketHeaders: { authorization: `Bearer ${input.bearerToken}` },
-  };
-});
+}) =>
+  Effect.sync(() => {
+    const url = rpcSocketUrl(input.wsBaseUrl);
+    appendClientConnectionParams(url, input.clientMetadata, input.connectionMethod);
+    return {
+      socketUrl: url.toString(),
+      socketHeaders: { authorization: `Bearer ${input.bearerToken}` },
+    };
+  });
 
 export const resolveRemoteWebSocketConnectionUrl = Effect.fn(
   "clientRuntime.authorization.resolveRemoteWebSocketConnectionUrl",

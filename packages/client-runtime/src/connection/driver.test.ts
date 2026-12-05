@@ -16,7 +16,6 @@ import {
   BearerConnectionTarget,
   ConnectionBlockedError,
   ConnectionTransientError,
-  RelayConnectionTarget,
   SshConnectionTarget,
   type PreparedConnection,
 } from "./model.ts";
@@ -159,7 +158,7 @@ describe("ConnectionDriver", () => {
   );
 
   it.effect.each([
-    { routeOrder: "responsive", expected: ["relay", "first-late", "second-late"] },
+    { routeOrder: "responsive", expected: ["unchecked", "first-late", "second-late"] },
     { routeOrder: "saved", expected: ["first-late", "second-late"] },
   ] as const)(
     "uses $routeOrder order when preferred routes answer after the head start",
@@ -178,7 +177,7 @@ describe("ConnectionDriver", () => {
           ...environment,
           connectionId: "still-silent",
         });
-        const relay = new RelayConnectionTarget(environment);
+        const unchecked = new BearerConnectionTarget({ ...environment, connectionId: "unchecked" });
         const connection = {
           prepared: { target: secondLate } as PreparedConnection,
           session: {} as RpcSession.RpcSession,
@@ -193,11 +192,11 @@ describe("ConnectionDriver", () => {
             alternateRoutes: [
               { target: secondLate, profile: Option.none() },
               { target: stillSilent, profile: Option.none() },
-              { target: relay, profile: Option.none() },
+              { target: unchecked, profile: Option.none() },
             ],
           },
           (route) => {
-            if (route.target === relay)
+            if (route.target === unchecked)
               return Effect.succeed<ConnectionDriver.RouteCheck>("unchecked");
             if (route.target === firstLate)
               return Effect.sleep("600 millis").pipe(
@@ -212,14 +211,14 @@ describe("ConnectionDriver", () => {
             );
           },
           (route) => {
-            if (route.target === relay) {
-              attempted.push("relay");
+            if (route.target === unchecked) {
+              attempted.push("unchecked");
               return Effect.sleep("300 millis").pipe(
                 Effect.andThen(
                   Effect.fail(
                     new ConnectionTransientError({
                       reason: "transport",
-                      detail: "Relay unavailable.",
+                      detail: "Unchecked route unavailable.",
                     }),
                   ),
                 ),
@@ -250,25 +249,24 @@ describe("ConnectionDriver", () => {
       }),
   );
 
-  describe("publish-only relay", () => {
+  describe("unchecked route refusals", () => {
     const environment = { environmentId: EnvironmentId.make("environment-1"), label: "Host" };
-    const relay = {
-      target: new RelayConnectionTarget(environment),
+    const unchecked = {
+      target: new BearerConnectionTarget({ ...environment, connectionId: "unchecked" }),
       profile: Option.none(),
       failure: new ConnectionBlockedError({
         reason: "permission",
-        hop: "tunnel",
-        failureCause: "tunnel_not_enabled",
-        detail: "The host only publishes activity.",
+        hop: "device",
+        detail: "This device may not use this route.",
       }),
     };
-    const unlinkedRelay = {
-      ...relay,
+    const otherRefusal = {
+      ...unchecked,
       failure: new ConnectionBlockedError({
         reason: "permission",
-        hop: "relay",
-        failureCause: "not_linked",
-        detail: "The host is not linked to T3 Connect.",
+        hop: "device",
+        failureCause: "pairing_revoked",
+        detail: "This device's pairing was revoked.",
       }),
     };
     const unreachable = {
@@ -291,27 +289,27 @@ describe("ConnectionDriver", () => {
 
     it.effect.each([
       {
-        name: "keeps the refusal when relay is the only route",
-        primary: relay,
+        name: "keeps the refusal when an unchecked route is the only route",
+        primary: unchecked,
         alternates: [],
-        expected: relay.failure,
+        expected: unchecked.failure,
       },
       {
         name: "allows retries when a direct route cannot reach the host",
         primary: unreachable,
-        alternates: [relay],
+        alternates: [unchecked],
         expected: unreachable.failure,
       },
       {
-        name: "allows retries when the relay refuses for another reason",
+        name: "allows retries when an unchecked route refuses for another reason",
         primary: unreachable,
-        alternates: [unlinkedRelay],
+        alternates: [otherRefusal],
         expected: unreachable.failure,
       },
       {
         name: "keeps a direct route's host refusal when a second direct route is unreachable",
         primary: refused,
-        alternates: [unreachable, relay],
+        alternates: [unreachable, unchecked],
         expected: refused.failure,
       },
     ])("$name", ({ primary, alternates, expected }) =>
@@ -326,7 +324,7 @@ describe("ConnectionDriver", () => {
           },
           (route) =>
             Effect.succeed<ConnectionDriver.RouteCheck>(
-              route.target === relay.target ? "unchecked" : "silent",
+              route.target === unchecked.target ? "unchecked" : "silent",
             ),
           (route) => Effect.fail(routes.find(({ target }) => target === route.target)!.failure),
         ).pipe(Effect.scoped, Effect.flip);
@@ -347,16 +345,18 @@ describe("ConnectionDriver", () => {
             target: unreachable.target,
             profile: Option.none(),
             enabled: true,
-            alternateRoutes: [{ target: usable, profile: Option.none() }, relay],
+            alternateRoutes: [{ target: usable, profile: Option.none() }, unchecked],
           },
           (route) =>
             Effect.succeed<ConnectionDriver.RouteCheck>(
-              route.target === relay.target ? "unchecked" : "silent",
+              route.target === unchecked.target ? "unchecked" : "silent",
             ),
           (route) =>
             route.target === usable
               ? Effect.succeed(connection)
-              : Effect.fail(route.target === relay.target ? relay.failure : unreachable.failure),
+              : Effect.fail(
+                  route.target === unchecked.target ? unchecked.failure : unreachable.failure,
+                ),
         ).pipe(Effect.scoped);
 
         expect(lease.prepared).toBe(connection.prepared);

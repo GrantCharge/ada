@@ -15,6 +15,7 @@ export const mobileClientId = Effect.gen(function* () {
 
 const activity = BackgroundActivity.makeBackgroundActivity({
   clientKind: "mobile",
+  reportConnectionTrouble: true,
   clientId: mobileClientId,
   appState: {
     current: () => AppState.currentState,

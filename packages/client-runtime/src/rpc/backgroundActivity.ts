@@ -13,7 +13,9 @@ import * as Schedule from "effect/Schedule";
 import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 
+import { connectionTroubleSince } from "../connection/connectionLog.ts";
 import * as EnvironmentRegistry from "../connection/registry.ts";
+import * as EnvironmentSupervisor from "../connection/supervisor.ts";
 import {
   EnvironmentRpcSubscriptionObserver,
   type EnvironmentRpcSubscriptionObservation,
@@ -80,6 +82,8 @@ export function makeBackgroundActivity<R>(options: {
   readonly clientKind: ClientActivityReportInput["clientKind"];
   readonly clientId: Effect.Effect<string, never, R>;
   readonly appState: AppStateSource;
+  /** Attach connection failures logged since the last report, so the server log shows them. */
+  readonly reportConnectionTrouble?: boolean;
 }) {
   interface RetainedScope {
     readonly environmentId: EnvironmentId;
@@ -147,6 +151,7 @@ export function makeBackgroundActivity<R>(options: {
       const reportRequests = yield* Queue.sliding<void>(1);
       const requestReport = () => Queue.offerUnsafe(reportRequests, undefined);
       let appState = options.appState.current();
+      const troubleReportedUntil = new Map<EnvironmentId, number>();
 
       const report = Effect.gen(function* () {
         const entries = yield* SubscriptionRef.get(registry.entries);
@@ -160,17 +165,30 @@ export function makeBackgroundActivity<R>(options: {
             registry
               .run(
                 environmentId,
-                request(WS_METHODS.serverReportClientActivity, {
-                  environmentId: environmentId as EnvironmentId,
-                  clientId,
-                  clientKind: options.clientKind,
-                  visible: foreground,
-                  focused: foreground,
-                  recentlyInteracted: foreground,
-                  appState: normalizeAppState(appState),
-                  scopes: [...BASELINE_SCOPES, ...retainedScopes(environmentId as EnvironmentId)],
-                  ttlMs: LEASE_TTL_MS,
-                  observedAt: DateTime.makeUnsafe(observedAtMs),
+                Effect.gen(function* () {
+                  const supervisor = yield* EnvironmentSupervisor.EnvironmentSupervisor;
+                  const trouble =
+                    options.reportConnectionTrouble === true && supervisor.log !== undefined
+                      ? connectionTroubleSince(
+                          yield* SubscriptionRef.get(supervisor.log),
+                          troubleReportedUntil.get(environmentId) ?? 0,
+                        )
+                      : [];
+                  yield* request(WS_METHODS.serverReportClientActivity, {
+                    environmentId,
+                    clientId,
+                    clientKind: options.clientKind,
+                    visible: foreground,
+                    focused: foreground,
+                    recentlyInteracted: foreground,
+                    appState: normalizeAppState(appState),
+                    scopes: [...BASELINE_SCOPES, ...retainedScopes(environmentId)],
+                    ttlMs: LEASE_TTL_MS,
+                    observedAt: DateTime.makeUnsafe(observedAtMs),
+                    ...(trouble.length === 0 ? {} : { connectionTrouble: trouble }),
+                  });
+                  const newest = trouble.at(-1);
+                  if (newest !== undefined) troubleReportedUntil.set(environmentId, newest.at);
                 }),
               )
               // Not `ignore`: tearing down an environment mid-request interrupts its report,
